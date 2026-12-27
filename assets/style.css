@@ -392,3 +392,13 @@ body.unit-page .float-wa{display:none}
 .inst-row span{color:var(--ink2)}
 .inst-row b{font-weight:800;color:var(--ink)}
 .inst-note{font-size:11.5px;color:var(--gold);font-weight:700;margin-top:3px}
+
+/* video gallery (YouTube) */
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.vcard{display:block;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none;color:inherit}
+.vcard:hover{border-color:var(--brand)}
+.vthumb{position:relative;display:block;aspect-ratio:16/9;background:var(--surface2)}
+.vthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.vplay{position:absolute;inset:0;display:grid;place-items:center;font-size:30px;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.55);background:linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.28))}
+.vtitle{display:block;padding:10px 12px;font-weight:700;font-size:13.5px;line-height:1.5}
+@media(max-width:520px){.vgrid{grid-template-columns:repeat(2,1fr);gap:10px}.vtitle{font-size:12.5px;padding:8px 10px}}
