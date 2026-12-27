@@ -384,3 +384,11 @@ body.unit-page .float-wa{display:none}
 .f-logo{width:34px;height:34px;border-radius:50%;display:inline-block;vertical-align:-10px;
   margin-inline-end:8px;box-shadow:0 1px 3px rgba(0,0,0,.35)}
 .price-disc{font-size:12.5px;color:var(--ink3);margin:-4px 0 8px}
+.hl-row{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px}
+.hl{background:#f1f4f9;border:1px solid #dde5ef;color:#203554;font-size:12px;font-weight:800;
+  border-radius:999px;padding:4px 10px}
+.inst-box{display:flex;flex-direction:column;gap:3px;font-size:13.5px}
+.inst-row{display:flex;justify-content:space-between;gap:10px}
+.inst-row span{color:var(--ink2)}
+.inst-row b{font-weight:800;color:var(--ink)}
+.inst-note{font-size:11.5px;color:var(--gold);font-weight:700;margin-top:3px}
