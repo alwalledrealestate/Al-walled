@@ -278,4 +278,12 @@
 
   sync();
   render();
+
+  /* old deep links like #unit-13 must land on the unit, even past the first page of cards */
+  if (location.hash && /^#unit-\d+$/.test(location.hash)) {
+    limit = cards.length;
+    render(false);
+    var target = document.getElementById(location.hash.slice(1));
+    if (target) target.scrollIntoView({ behavior: 'instant', block: 'center' });
+  }
 })();
