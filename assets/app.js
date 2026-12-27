@@ -191,6 +191,22 @@
     }
     $$('#resCount, #sheetCount, #sheetLive').forEach(function (n) { if (n) n.textContent = matched.length; });
     var empty = $('#emptyState'); if (empty) empty.hidden = matched.length !== 0;
+    var minis = $$('.mini');
+    if (minis.length) {
+      var shown = 0;
+      minis.forEach(function (m) { var ok = matches(m); m.hidden = !ok; if (ok) shown++; });
+      var newest = $('#newest');
+      if (newest) newest.hidden = shown === 0;
+    }
+    var cmpRows = $$('#compare tbody tr, .compare-mobile > a');
+    if (cmpRows.length) {
+      var shownRows = 0;
+      cmpRows.forEach(function (r) { var ok = matches(r); r.hidden = !ok; if (ok) shownRows++; });
+      var cmp = $('#compare');
+      if (cmp) cmp.hidden = shownRows === 0;
+    }
+    var pill = $('#countPill');
+    if (pill) pill.textContent = matched.length;
     var apply = $('#applyFilters');
     if (apply) apply.innerHTML = 'عرض <span id="sheetCount">' + matched.length + '</span> وحدة';
     var fb = $('#filterBtn'); if (fb) fb.classList.toggle('active', activeCount() > 0);
@@ -310,10 +326,37 @@
     var u = $('#units');
     if (u && u.getBoundingClientRect().top < -4) window.scrollTo(0, u.offsetTop - 8);
   }
+  /* double-press guard: the first Back on the home page never leaves the site */
+  var exitArmed = false, exitTimer = null;
+  function pushGuard() {
+    try { history.pushState({ alwGuard: 1 }, '', location.pathname + location.search + (location.hash || '')); } catch (e) { }
+  }
+  function toast(msg) {
+    var t = document.getElementById('alwToast');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'alwToast';
+      t.setAttribute('role', 'status');
+      t.style.cssText = 'position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:rgba(24,26,33,.94);' +
+        'color:#fff;font:700 13.5px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:10px 16px;border-radius:12px;' +
+        'z-index:9999;box-shadow:0 6px 24px rgba(0,0,0,.28);pointer-events:none;opacity:0;transition:opacity .18s';
+      document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    requestAnimationFrame(function () { t.style.opacity = '1'; });
+    clearTimeout(t._hide);
+    t._hide = setTimeout(function () { t.style.opacity = '0'; }, 1800);
+  }
+  pushGuard();
   window.addEventListener('popstate', function () {
     pushedFilterState = false;
-    resetAll();
-    goToList();
+    if (activeCount() > 0) { resetAll(); goToList(); pushGuard(); return; }
+    if (exitArmed) { exitArmed = false; clearTimeout(exitTimer); history.back(); return; }
+    exitArmed = true;
+    toast('اضغط مرة كمان للخروج');
+    clearTimeout(exitTimer);
+    exitTimer = setTimeout(function () { exitArmed = false; }, 2000);
+    pushGuard();
   });
 
   if (el.q) {

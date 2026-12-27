@@ -412,3 +412,7 @@ body.unit-page .float-wa{display:none}
 .tplay{position:absolute;inset:0;display:grid;place-items:center;font-size:26px;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.6)}
 .ttitle{display:block;padding:8px 10px;font-weight:700;font-size:12.5px;line-height:1.45}
 .subhead{margin:22px 0 10px;font-size:15px;font-weight:800}
+
+.mini[hidden]{display:none}
+
+#compare tbody tr[hidden], .compare-mobile > a[hidden], .mini[hidden], .card[hidden]{display:none !important}
