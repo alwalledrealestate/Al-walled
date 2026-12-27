@@ -1,4 +1,4 @@
-/* مؤسسة الوليد العقارية — trial v2 behaviours (no dependencies) */
+/* شركة الوليد العقارية — trial v2 behaviours (no dependencies) */
 (function () {
   'use strict';
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -9,13 +9,28 @@
   /* ---------- mobile nav ---------- */
   var navToggle = $('#navToggle'), nav = $('#nav');
   if (navToggle && nav) {
+    var closeNav = function () {
+      if (!nav.classList.contains('open')) return;
+      nav.classList.remove('open');
+      navToggle.setAttribute('aria-expanded', 'false');
+    };
     navToggle.addEventListener('click', function () {
       var open = nav.classList.toggle('open');
       navToggle.setAttribute('aria-expanded', String(open));
     });
     nav.addEventListener('click', function (e) {
-      if (e.target.tagName === 'A') { nav.classList.remove('open'); navToggle.setAttribute('aria-expanded', 'false'); }
+      if (e.target.tagName === 'A') closeNav();
     });
+    /* close on scroll (any direction, any distance) */
+    window.addEventListener('scroll', closeNav, { passive: true });
+    document.addEventListener('scroll', closeNav, { passive: true, capture: true });
+    /* close on a tap outside the drawer and outside the toggle */
+    document.addEventListener('click', function (e) {
+      if (!nav.classList.contains('open')) return;
+      if (nav.contains(e.target) || navToggle.contains(e.target)) return;
+      closeNav();
+    }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeNav(); });
   }
 
   /* ---------- unit page gallery (thumbnails load on demand) ---------- */
@@ -89,6 +104,104 @@
     return true;
   }
 
+
+  /* ---------- search: Arabic-aware, dictionary-driven, spec-wide ---------- */
+  var STOP = { 'في': 1, 'من': 1, 'علي': 1, 'على': 1, 'مع': 1, 'عن': 1, 'الي': 1, 'او': 1, 'و': 1, 'هل': 1, 'هو': 1, 'دي': 1, 'عايز': 1, 'اريد': 1 };
+  /* singular <-> plural and real-estate synonyms, so no blind suffix cutting */
+  var WORD_GROUPS = [
+    ['شقه', 'شقق', 'شقة', 'شقتين', 'شقتي'],
+    ['شاليه', 'شاليهات', 'شليه', 'شاليهين'],
+    ['فيلا', 'فلل', 'فيلات', 'فله'],
+    ['غرفه', 'غرف', 'غرفتين', 'غرفه نوم', 'غرف نوم'],
+    ['صاله', 'صالات', 'ريسبشن', 'ريسبشنات', 'رسيبشن', 'صالون'],
+    ['حمام', 'حمامات', 'حمامين'],
+    ['مطبخ', 'مطابخ', 'امريكان', 'كيتشن'],
+    ['اسانسير', 'مصعد', 'مصاعد', 'الاسانسير', 'اسانصير'],
+    ['بحري', 'بحر', 'بحريه', 'جهة بحرية', 'بحرية', 'علي البحر', 'على البحر'],
+    ['قبلي', 'قبليه', 'قبلية'],
+    ['شرقي', 'شرقيه', 'شرقية'],
+    ['غربي', 'غربيه', 'غربية'],
+    ['تراس', 'تراث', 'بلكونه', 'بلكونة', 'طرقه'],
+    ['مساحه', 'مساحات', 'متر', 'امتار'],
+    ['سعر', 'اسعار', 'السعر', 'سعرها', 'تمن', 'ثمن'],
+    ['تقسيط', 'اقساط', 'قسط', 'دفعات', 'مقدم'],
+    ['كاش', 'نقدا', 'كاشا'],
+    ['دور', 'ادوار', 'الطابق', 'طابق'],
+    ['مسجله', 'مسجل', 'توكيل', 'اوراق', 'مستندات', 'عدادات', 'عداد'],
+    ['وحده', 'وحدات', 'شقه للبيع', 'عقار'],
+    ['قرية', 'قريه', 'القرية'],
+    ['مصيف', 'مصايف', 'سكن', 'سكني', 'استثمار', 'تجاري']
+  ];
+  var SYN = {};
+  WORD_GROUPS.forEach(function (g) {
+    var canon = g[0];
+    g.forEach(function (w) {
+      var k = w.replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/[ىي]/g, 'ي');
+      SYN[k] = canon;
+      if (k.indexOf('ال') === 0) SYN[k.slice(2)] = canon;
+    });
+  });
+  var AR_DIGITS = { '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4', '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9', '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4', '۵': '5', '۶': '6', '۷': '7', '۸': '8', '۹': '9' };
+  function arNorm(str) {
+    return String(str == null ? '' : str)
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+      .replace(/[٠-٩۰-۹]/g, function (d) { return AR_DIGITS[d] || d; })
+      .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/[ىي]/g, 'ي')
+      .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').toLowerCase();
+  }
+  function arStem(w) {
+    if (!w) return '';
+    if (SYN[w]) return SYN[w];
+    if (w.indexOf('ال') === 0 && w.length > 3) {
+      var bare = w.slice(2);
+      if (SYN[bare]) return SYN[bare];
+      return bare;
+    }
+    /* attached prepositions: بأسانسير، للشقق، بالشاليه … */
+    if (w.length > 4 && 'بلكفو'.indexOf(w.charAt(0)) !== -1) {
+      var rest = w.slice(1);
+      if (rest.indexOf('ال') === 0) rest = rest.slice(2);
+      if (SYN[rest]) return SYN[rest];
+    }
+    return w;
+  }
+  function arTokens(str) {
+    return arNorm(str).split(/[^\u0621-\u064Aa-z0-9]+/).filter(Boolean)
+      .map(arStem).filter(function (w) { return w && w.length > 1 && !STOP[w]; });
+  }
+  var searchIndex = null;
+  function buildIndex() {
+    searchIndex = cards.map(function (c) {
+      var d = c.dataset;
+      var blob = d.search || [d.title, d.loc, d.id, d.floor].join(' ');
+      return { words: arTokens(blob), digits: (d.search || '').replace(/[^\d]/g, ' ') };
+    });
+  }
+  function searchHit(card, q) {
+    if (!searchIndex) buildIndex();
+    var tokens = arTokens(q);
+    var qDigits = arNorm(q).replace(/[^\d]/g, '');
+    var idQuery = cards.filter(function (c) { return String(c.dataset.id) === qDigits; });
+    var rec = searchIndex[cards.indexOf(card)];
+    if (!rec) return true;
+    if (!tokens.length && !qDigits) return true;
+    /* a number matches the unit number, the price or the area */
+    if (qDigits) {
+      var d = card.dataset;
+      if (idQuery && idQuery.length) return String(d.id) === qDigits;   /* a unit number returns just that unit */
+      var nums = [String(d.price || ''), String(d.area || '')];
+      if (nums.some(function (n) { return n && n.indexOf(qDigits) === 0; })) return true;
+      if (!tokens.length) return false;
+    }
+    return tokens.every(function (t) {
+      return rec.words.some(function (h) {
+        if (h === t) return true;
+        if (t.length < 3 || h.length < 3) return false;
+        return h.indexOf(t) === 0;
+      });
+    });
+  }
+
   function matches(card) {
     var d = card.dataset;
     if (state.cat !== 'all' && d.cat !== state.cat) return false;
@@ -106,8 +219,7 @@
     if (!inRange(num(d.price), state.pmin, state.pmax)) return false;
     if (!inRange(num(d.area), state.amin, state.amax)) return false;
     if (state.q) {
-      var hay = (d.title + ' ' + (d.loc || '') + ' ' + d.id).toLowerCase();
-      if (hay.indexOf(state.q.toLowerCase()) === -1) return false;
+      if (!searchHit(card, state.q)) return false;
     }
     return true;
   }
@@ -139,6 +251,22 @@
     }
     $$('#resCount, #sheetCount, #sheetLive').forEach(function (n) { if (n) n.textContent = matched.length; });
     var empty = $('#emptyState'); if (empty) empty.hidden = matched.length !== 0;
+    var minis = $$('.mini');
+    if (minis.length) {
+      var shown = 0;
+      minis.forEach(function (m) { var ok = matches(m); m.hidden = !ok; if (ok) shown++; });
+      var newest = $('#newest');
+      if (newest) newest.hidden = shown === 0;
+    }
+    var cmpRows = $$('#compare tbody tr, .compare-mobile > a');
+    if (cmpRows.length) {
+      var shownRows = 0;
+      cmpRows.forEach(function (r) { var ok = matches(r); r.hidden = !ok; if (ok) shownRows++; });
+      var cmp = $('#compare');
+      if (cmp) cmp.hidden = shownRows === 0;
+    }
+    var pill = $('#countPill');
+    if (pill) pill.textContent = matched.length;
     var apply = $('#applyFilters');
     if (apply) apply.innerHTML = 'عرض <span id="sheetCount">' + matched.length + '</span> وحدة';
     var fb = $('#filterBtn'); if (fb) fb.classList.toggle('active', activeCount() > 0);
@@ -206,7 +334,7 @@
   }
 
   $$('[data-group]').forEach(function (b) {
-    b.addEventListener('click', function () { state[b.dataset.group] = b.dataset.value; sync(); render(); });
+    b.addEventListener('click', function () { state[b.dataset.group] = b.dataset.value; markFilterState(); sync(); render(); });
   });
 
   $$('[data-preset]').forEach(function (b) {
@@ -235,21 +363,152 @@
   $$('[data-tab]').forEach(function (b) {
     b.addEventListener('click', function () {
       $$('[data-tab]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
-      state.cat = b.dataset.tab; sync(); render();
-      var u = $('#units'); if (u) u.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      state.cat = b.dataset.tab; markFilterState(); sync(); render();
+      var u = $('#units'); if (u) window.scrollTo(0, u.offsetTop - 6);
     });
   });
 
+  /* ---------- history: one step back returns to the full list ---------- */
+  var pushedFilterState = false;
+  function markFilterState() {
+    if (pushedFilterState) return;
+    pushedFilterState = true;
+    try { history.pushState({ alwFilter: 1 }, '', location.pathname + location.search + '#units'); } catch (e) { }
+  }
+  function resetForBack() {
+    state.cat = state.beds = state.floor = state.pay = state.status = 'all';
+    state.pmin = state.pmax = state.amin = state.amax = null;
+    state.q = '';
+    if (el.q) el.q.value = '';
+    sync(); render();
+  }
+  function goToList() {
+    var u = $('#units');
+    if (u && u.getBoundingClientRect().top < -4) window.scrollTo(0, u.offsetTop - 8);
+  }
+  /* double-press guard: the first Back on the home page never leaves the site */
+  var exitArmed = false, exitTimer = null;
+  function pushGuard() {
+    try {
+      var st = history.state || {};
+      var url = location.pathname + location.search + (location.hash || '');
+      if (st.alwGuard) { history.replaceState({ alwGuard: 1 }, '', url); }
+      else { history.pushState({ alwGuard: 1 }, '', url); }
+    } catch (e) { }
+  }
+  function toast(msg) {
+    var t = document.getElementById('alwToast');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'alwToast';
+      t.setAttribute('role', 'status');
+      t.style.cssText = 'position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:rgba(24,26,33,.94);' +
+        'color:#fff;font:700 13.5px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:10px 16px;border-radius:12px;' +
+        'z-index:9999;box-shadow:0 6px 24px rgba(0,0,0,.28);pointer-events:none;opacity:0;transition:opacity .18s';
+      document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    requestAnimationFrame(function () { t.style.opacity = '1'; });
+    clearTimeout(t._hide);
+    t._hide = setTimeout(function () { t.style.opacity = '0'; }, 1800);
+  }
+  pushGuard();
+  window.addEventListener('popstate', function () {
+    pushedFilterState = false;
+    if (activeCount() > 0) { resetForBack(); goToList(); pushGuard(); return; }
+    if (exitArmed) { exitArmed = false; clearTimeout(exitTimer); history.back(); return; }
+    exitArmed = true;
+    toast('اضغط مرة أخرى للخروج من الموقع');
+    clearTimeout(exitTimer);
+    exitTimer = setTimeout(function () { exitArmed = false; }, 2000);
+    pushGuard();
+  });
+
   if (el.q) {
-    el.q.addEventListener('input', function () { state.q = el.q.value.trim(); render(); });
+    el.q.addEventListener('input', function () {
+      state.q = el.q.value.trim();
+      if (state.q) markFilterState();
+      render();
+    });
     var form = $('#searchForm');
     if (form) form.addEventListener('submit', function (e) {
-      e.preventDefault(); state.q = el.q.value.trim(); render();
-      var u = $('#units'); if (u) u.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      e.preventDefault();
+      state.q = el.q.value.trim();
+      if (state.q) markFilterState();
+      render();
+      if (el.q.blur) el.q.blur();
+      goToList();
     });
   }
 
   if (el.sort) el.sort.addEventListener('change', function () { state.sort = el.sort.value; render(); });
+  /* ---------- compare up to three units ---------- */
+  (function initCompare() {
+    var bar = document.getElementById('cmpBar');
+    var modal = document.getElementById('cmpModal');
+    var body = document.getElementById('cmpBody');
+    var countEl = document.getElementById('cmpCount');
+    if (!bar || !modal || !body) return;
+    var picked = [];
+    function cardFor(id) { return document.querySelector('.card[data-id="' + id + '"]'); }
+    function sync() {
+      countEl.textContent = picked.length;
+      bar.hidden = picked.length === 0;
+      document.body.classList.toggle('cmp-on', picked.length > 0);
+      $$('.cmp-btn').forEach(function (b) {
+        var on = picked.indexOf(b.dataset.compare) !== -1;
+        b.setAttribute('aria-pressed', String(on));
+        b.classList.toggle('on', on);
+      });
+    }
+    $$('.cmp-btn').forEach(function (b) {
+      b.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        var id = b.dataset.compare;
+        var i = picked.indexOf(id);
+        if (i !== -1) picked.splice(i, 1);
+        else {
+          if (picked.length >= 3) { toast('يمكن مقارنة 3 وحدات كحد أقصى'); return; }
+          picked.push(id);
+        }
+        sync();
+      });
+    });
+    function row(label, values) {
+      return '<tr><th>' + label + '</th>' + values.map(function (v) { return '<td>' + (v || '—') + '</td>'; }).join('') + '</tr>';
+    }
+    function open() {
+      if (!picked.length) return;
+      var cards = picked.map(cardFor).filter(Boolean);
+      var head = '<tr><th></th>' + cards.map(function (c) {
+        return '<td><a href="' + c.dataset.url + '"><b>' + c.dataset.ref + '</b></a><br><span class="cmp-sub">' + c.dataset.title + '</span></td>';
+      }).join('') + '</tr>';
+      var html = '<table class="cmp-table">' + head
+        + row('النوع', cards.map(function (c) { return c.dataset.type; }))
+        + row('المساحة', cards.map(function (c) { return c.dataset.area ? c.dataset.area + ' م²' : 'غير محددة'; }))
+        + row('غرف النوم', cards.map(function (c) { return c.dataset.beds ? c.dataset.beds : 'غير محدد'; }))
+        + row('الحمامات', cards.map(function (c) { return c.dataset.baths ? c.dataset.baths : 'غير محدد'; }))
+        + row('الدور', cards.map(function (c) { return c.dataset.floorlabel || 'غير محدد'; }))
+        + row('السعر', cards.map(function (c) {
+            return c.dataset.price ? Number(c.dataset.price).toLocaleString('en-US') + ' جنيه' : 'السعر يُحدد عند التواصل.';
+          }))
+        + row('التقسيط', cards.map(function (c) { return c.dataset.inst || 'يُرجى التواصل لمعرفة تفاصيل السداد.'; }))
+        + row('المستندات', cards.map(function (c) { return c.dataset.papers || 'لم يتم توفير معلومات عن المستندات حتى الآن.'; }))
+        + row('التوافر', cards.map(function (c) { return c.dataset.status === 'unconfirmed' ? 'التوافر قيد التأكيد' : (c.dataset.status === 'sold' ? 'تم البيع' : 'متاحة'); }))
+        + '</table>';
+      body.innerHTML = html;
+      modal.hidden = false;
+      document.body.style.overflow = 'hidden';
+    }
+    function close() { modal.hidden = true; document.body.style.overflow = ''; }
+    document.getElementById('cmpOpen').addEventListener('click', open);
+    document.getElementById('cmpClear').addEventListener('click', function () { picked = []; sync(); });
+    $$('[data-cmp-close]').forEach(function (b) { b.addEventListener('click', close); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+    sync();
+  })();
+
+
   if (el.more) el.more.addEventListener('click', function () { limit += LIMIT; render(false); });
 
   var sheet = $('#filterSheet');
@@ -259,11 +518,26 @@
   $$('[data-close-sheet]').forEach(function (b) { b.addEventListener('click', closeSheet); });
   var apply = $('#applyFilters');
   if (apply) apply.addEventListener('click', function () { closeSheet(); var u = $('#units'); if (u) u.scrollIntoView({ behavior: 'smooth' }); });
-  var reset = $('#resetFilters');
-  if (reset) reset.addEventListener('click', function () {
+  function clearFilters() {
     state.cat = state.beds = state.floor = state.pay = state.status = 'all';
     state.pmin = state.pmax = state.amin = state.amax = null;
     sync(); render();
+  }
+  function resetAll() {
+    clearFilters();
+    state.q = '';
+    state.sort = 'new';
+    if (el.q) el.q.value = '';
+    if (el.sort) el.sort.value = 'new';
+    sync(); render();
+  }
+  ['clearFilters', 'clearFiltersTop'].forEach(function (id) {
+    var b = document.getElementById(id);
+    if (b) b.addEventListener('click', function () { clearFilters(); });
+  });
+  ['resetAll', 'resetAllTop'].forEach(function (id) {
+    var b = document.getElementById(id);
+    if (b) b.addEventListener('click', function () { resetAll(); });
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
 
