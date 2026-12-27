@@ -499,3 +499,8 @@ dd .btn-xs{margin:2px 0}
 .short-video{margin-top:14px}
 .short-video video{width:100%;border-radius:14px;background:#000}
 @media(max-width:700px){.nav-sell{display:block;padding:10px 2px}}
+/* the unit CTA row now holds four buttons: let it wrap instead of overflowing */
+.price-bar{flex-wrap:wrap}
+.pb-cta{flex-wrap:wrap;min-width:0}
+.pb-cta .btn{flex:1 1 auto;min-width:0}
+@media(max-width:520px){.pb-cta .btn{flex:1 1 46%}}
