@@ -383,3 +383,4 @@ body.unit-page .float-wa{display:none}
 /* ---------- brand logo (round navy badge) ---------- */
 .f-logo{width:34px;height:34px;border-radius:50%;display:inline-block;vertical-align:-10px;
   margin-inline-end:8px;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.price-disc{font-size:12.5px;color:var(--ink3);margin:-4px 0 8px}
