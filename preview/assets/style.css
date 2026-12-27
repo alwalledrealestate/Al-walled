@@ -498,4 +498,4 @@ dd .btn-xs{margin:2px 0}
 .fav-empty{margin:14px 0;color:var(--ink3);font-size:14px}
 .short-video{margin-top:14px}
 .short-video video{width:100%;border-radius:14px;background:#000}
-@media(max-width:700px){.nav-sell{display:none}}
+@media(max-width:700px){.nav-sell{display:block;padding:10px 2px}}
