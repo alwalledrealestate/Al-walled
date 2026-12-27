@@ -434,7 +434,7 @@ body.unit-page .float-wa{display:none}
 }
 
 /* ---- compare ---- */
-.cmp-btn{position:absolute;top:8px;inset-inline-start:8px;z-index:3;border:1px solid rgba(255,255,255,.7);
+.cmp-btn{position:absolute;top:10px;inset-inline-end:10px;z-index:3;border:1px solid rgba(255,255,255,.7);
   background:rgba(12,20,40,.55);color:#fff;font:inherit;font-size:12px;font-weight:800;padding:5px 10px;
   border-radius:9px;cursor:pointer;backdrop-filter:blur(4px)}
 .cmp-btn.on{background:var(--brand);border-color:var(--brand)}
@@ -481,7 +481,7 @@ dd .btn-xs{margin:2px 0}
 /* ---- favourites, share, sell CTA, short video (2026-12-27) ---- */
 .nav-sell{color:var(--green);font-weight:800;font-size:13.5px;white-space:nowrap;text-decoration:none}
 .nav-sell:hover{color:var(--green-dk)}
-.card-fav{position:absolute;inset-inline-start:8px;top:8px;z-index:3;width:32px;height:32px;border-radius:50%;
+.card-fav{position:absolute;inset-inline-end:10px;top:52px;z-index:3;width:32px;height:32px;border-radius:50%;
   border:1px solid rgba(255,255,255,.7);background:rgba(255,255,255,.92);color:var(--brand);font-size:16px;
   line-height:1;display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .card-fav.on{background:var(--brand);color:#fff;border-color:var(--brand)}
