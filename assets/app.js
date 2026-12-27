@@ -89,6 +89,59 @@
     return true;
   }
 
+
+  /* ---------- search: Arabic-aware, plural/singular tolerant ---------- */
+  var CAT_WORDS = {
+    apartment: 'شقة شقق شقه شقق للبيع عمارة عقار',
+    chalet: 'شاليه شاليهات شاليه للبيع شاليهات القرية',
+    villa: 'فيلا فلل فيلا للبيع مستقلة'
+  };
+  var WORD_MAP = {
+    'شقق': 'شقه', 'شاليهات': 'شاليه', 'فلل': 'فيلا', 'غرف': 'غرفه',
+    'اسعار': 'سعر', 'ادوار': 'دور', 'مصايف': 'مصيف', 'وحدات': 'وحده'
+  };
+  function arNorm(str) {
+    return String(str == null ? '' : str)
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+      .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/[ىي]/g, 'ي')
+      .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').toLowerCase();
+  }
+  function arStem(w) {
+    if (!w) return '';
+    if (w.indexOf('ال') === 0 && w.length > 3) w = w.slice(2);
+    if (WORD_MAP[w]) return WORD_MAP[w];
+    if (w.length > 4 && w.slice(-2) === 'ات') return w.slice(0, -2);
+    if (w.length > 4 && w.slice(-2) === 'ين') return w.slice(0, -2);
+    if (w.length > 4 && w.slice(-1) === 'ه' && WORD_MAP[w.slice(0, -1)]) return WORD_MAP[w.slice(0, -1)];
+    return w;
+  }
+  var STOP = { 'في': 1, 'من': 1, 'علي': 1, 'على': 1, 'مع': 1, 'عن': 1, 'الي': 1, 'او': 1, 'و': 1, 'هل': 1, 'هو': 1, 'دي': 1 };
+  function arTokens(str) {
+    return arNorm(str).split(/[^\u0621-\u064Aa-z0-9]+/).filter(Boolean)
+      .map(arStem).filter(function (w) { return w && w.length > 1 && !STOP[w]; });
+  }
+  var searchIndex = null;
+  function buildIndex() {
+    searchIndex = cards.map(function (c) {
+      var d = c.dataset;
+      var blob = [d.title, d.loc, d.id, d.floor, CAT_WORDS[d.cat] || '', d.cat === 'chalet' ? 'شاليه' : ''].join(' ');
+      return arTokens(blob);
+    });
+  }
+  function searchHit(card, q) {
+    if (!searchIndex) buildIndex();
+    var tokens = arTokens(q);
+    if (!tokens.length) return true;
+    var hay = searchIndex[cards.indexOf(card)] || [];
+    return tokens.every(function (t) {
+      return hay.some(function (h) {
+        if (h === t) return true;
+        if (t.length < 3 || h.length < 3) return false;
+        return h.indexOf(t) === 0 || t.indexOf(h) === 0;
+      });
+    });
+  }
+
   function matches(card) {
     var d = card.dataset;
     if (state.cat !== 'all' && d.cat !== state.cat) return false;
@@ -106,8 +159,7 @@
     if (!inRange(num(d.price), state.pmin, state.pmax)) return false;
     if (!inRange(num(d.area), state.amin, state.amax)) return false;
     if (state.q) {
-      var hay = (d.title + ' ' + (d.loc || '') + ' ' + d.id).toLowerCase();
-      if (hay.indexOf(state.q.toLowerCase()) === -1) return false;
+      if (!searchHit(card, state.q)) return false;
     }
     return true;
   }
@@ -206,7 +258,7 @@
   }
 
   $$('[data-group]').forEach(function (b) {
-    b.addEventListener('click', function () { state[b.dataset.group] = b.dataset.value; sync(); render(); });
+    b.addEventListener('click', function () { state[b.dataset.group] = b.dataset.value; markFilterState(); sync(); render(); });
   });
 
   $$('[data-preset]').forEach(function (b) {
@@ -240,12 +292,44 @@
     });
   });
 
+  /* ---------- history: one step back returns to the full list ---------- */
+  var pushedFilterState = false;
+  function markFilterState() {
+    if (pushedFilterState) return;
+    pushedFilterState = true;
+    try { history.pushState({ alwFilter: 1 }, '', location.pathname + location.search + '#units'); } catch (e) { }
+  }
+  function resetAll() {
+    state.cat = state.beds = state.floor = state.pay = state.status = 'all';
+    state.pmin = state.pmax = state.amin = state.amax = null;
+    state.q = '';
+    if (el.q) el.q.value = '';
+    sync(); render();
+  }
+  function goToList() {
+    var u = $('#units');
+    if (u && u.getBoundingClientRect().top < -4) window.scrollTo(0, u.offsetTop - 8);
+  }
+  window.addEventListener('popstate', function () {
+    pushedFilterState = false;
+    resetAll();
+    goToList();
+  });
+
   if (el.q) {
-    el.q.addEventListener('input', function () { state.q = el.q.value.trim(); render(); });
+    el.q.addEventListener('input', function () {
+      state.q = el.q.value.trim();
+      if (state.q) markFilterState();
+      render();
+    });
     var form = $('#searchForm');
     if (form) form.addEventListener('submit', function (e) {
-      e.preventDefault(); state.q = el.q.value.trim(); render();
-      var u = $('#units'); if (u) u.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      e.preventDefault();
+      state.q = el.q.value.trim();
+      if (state.q) markFilterState();
+      render();
+      if (el.q.blur) el.q.blur();
+      goToList();
     });
   }
 
