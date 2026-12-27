@@ -88,7 +88,7 @@
     cat: { apartment: 'شقق', chalet: 'شاليهات', villa: 'فلل' },
     beds: { '1': 'غرفة', '2': 'غرفتان', '3': '3 غرف', '4': '4 غرف أو أكثر' },
     pay: { cash: 'كاش فقط', inst: 'يوجد تقسيط' },
-    status: { available: 'متاحة', sold: 'تم البيع', unconfirmed: 'غير مؤكدة' }
+    status: { available: 'متاحة', sold: 'تم البيع', unconfirmed: 'التوافر قيد التأكيد' }
   };
 
   var el = {
