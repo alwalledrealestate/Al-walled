@@ -318,8 +318,8 @@
   $$('[data-tab]').forEach(function (b) {
     b.addEventListener('click', function () {
       $$('[data-tab]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
-      state.cat = b.dataset.tab; sync(); render();
-      var u = $('#units'); if (u) u.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      state.cat = b.dataset.tab; markFilterState(); sync(); render();
+      var u = $('#units'); if (u) window.scrollTo(0, u.offsetTop - 6);
     });
   });
 
