@@ -9,13 +9,28 @@
   /* ---------- mobile nav ---------- */
   var navToggle = $('#navToggle'), nav = $('#nav');
   if (navToggle && nav) {
+    var closeNav = function () {
+      if (!nav.classList.contains('open')) return;
+      nav.classList.remove('open');
+      navToggle.setAttribute('aria-expanded', 'false');
+    };
     navToggle.addEventListener('click', function () {
       var open = nav.classList.toggle('open');
       navToggle.setAttribute('aria-expanded', String(open));
     });
     nav.addEventListener('click', function (e) {
-      if (e.target.tagName === 'A') { nav.classList.remove('open'); navToggle.setAttribute('aria-expanded', 'false'); }
+      if (e.target.tagName === 'A') closeNav();
     });
+    /* close on scroll (any direction, any distance) */
+    window.addEventListener('scroll', closeNav, { passive: true });
+    document.addEventListener('scroll', closeNav, { passive: true, capture: true });
+    /* close on a tap outside the drawer and outside the toggle */
+    document.addEventListener('click', function (e) {
+      if (!nav.classList.contains('open')) return;
+      if (nav.contains(e.target) || navToggle.contains(e.target)) return;
+      closeNav();
+    }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeNav(); });
   }
 
   /* ---------- unit page gallery (thumbnails load on demand) ---------- */
