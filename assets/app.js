@@ -1,4 +1,4 @@
-/* مؤسسة الوليد العقارية — trial v2 behaviours (no dependencies) */
+/* شركة الوليد العقارية — trial v2 behaviours (no dependencies) */
 (function () {
   'use strict';
   var $ = function (s, r) { return (r || document).querySelector(s); };
