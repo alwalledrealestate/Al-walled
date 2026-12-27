@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://alwalledrealestate.github.io/Al-walled/sitemap.xml
