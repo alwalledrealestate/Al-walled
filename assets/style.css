@@ -402,3 +402,13 @@ body.unit-page .float-wa{display:none}
 .vplay{position:absolute;inset:0;display:grid;place-items:center;font-size:30px;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.55);background:linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.28))}
 .vtitle{display:block;padding:10px 12px;font-weight:700;font-size:13.5px;line-height:1.5}
 @media(max-width:520px){.vgrid{grid-template-columns:repeat(2,1fr);gap:10px}.vtitle{font-size:12.5px;padding:8px 10px}}
+
+/* tiktok vertical videos */
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tcard{display:block;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none;color:inherit}
+.tcard:hover{border-color:var(--brand)}
+.tthumb{position:relative;display:block;aspect-ratio:9/16;background:var(--surface2)}
+.tthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.tplay{position:absolute;inset:0;display:grid;place-items:center;font-size:26px;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.ttitle{display:block;padding:8px 10px;font-weight:700;font-size:12.5px;line-height:1.45}
+.subhead{margin:22px 0 10px;font-size:15px;font-weight:800}
