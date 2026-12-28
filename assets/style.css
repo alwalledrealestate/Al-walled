@@ -509,3 +509,5 @@ dd .btn-xs{margin:2px 0}
 .tag-solid.quiet{background:var(--surface2);color:var(--ink3);border:1px solid var(--line)}
 .contact-note{margin:12px 0 0;font-size:13.5px;color:var(--ink3)}
 .contact-note a{color:var(--ink3);font-weight:800;text-decoration:none}
+.price-call-line{margin-top:10px}
+.price-call{font-weight:800}
