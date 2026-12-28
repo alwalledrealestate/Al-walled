@@ -538,3 +538,46 @@ dd .btn-xs{margin:2px 0}
 .alert-btn{border-color:var(--brand);color:var(--brand-dk);font-weight:800;background:var(--brand-soft)}
 .alert-btn:hover{background:var(--brand);color:#fff;border-color:var(--brand)}
 .alert-hint{font-size:12.5px;line-height:1.55;color:var(--ink2);flex:1 1 220px;min-width:0}
+
+/* ---------- printable unit sheet (Bayut stage 5) ---------- */
+.print-sheet{display:none}
+@media print{
+  @page{size:A4;margin:12mm}
+  html,body{background:#fff!important}
+  body{color:#1b1b1b}
+  .site-header,.site-footer,footer.site-footer,.float-wa,.nav,.hdr-actions,.sticky-bar,.cmp-bar,.fav-modal,.cmp-modal{display:none!important}
+  body.unit-page main.wrap{padding:0!important;max-width:none!important;margin:0!important}
+  body.unit-page main.wrap > *{display:none!important}
+  body.unit-page main.wrap > .print-sheet{display:block!important}
+  .print-sheet{font-family:inherit;color:#1b1b1b;font-size:11.5pt;line-height:1.5}
+  .print-sheet .ps-head{display:flex;align-items:center;gap:10px;border-bottom:2px solid #203554;padding-bottom:6mm;margin-bottom:6mm}
+  .print-sheet .ps-head img{width:46px;height:46px}
+  .print-sheet .ps-head b{display:block;font-size:14pt;color:#16283f}
+  .print-sheet .ps-head span{display:block;font-size:9.5pt;color:#5b6b7d}
+  .print-sheet .ps-status{margin-inline-start:auto;border:1px solid #203554;border-radius:20px;padding:2px 12px;font-size:10pt;font-weight:800;color:#203554}
+  .print-sheet h1{font-size:17pt;margin:0 0 2mm;color:#16283f;line-height:1.35}
+  .print-sheet .ps-kicker{margin:0 0 3mm;font-size:10.5pt;color:#5b6b7d;font-weight:700}
+  .print-sheet .ps-hl{margin:0 0 3mm;font-weight:800;color:#203554;font-size:10.5pt}
+  .print-sheet .ps-price{display:flex;align-items:baseline;gap:8px;border:1px solid #d6dee8;border-radius:10px;padding:4mm 5mm;margin:0 0 4mm;background:#f4f7fb}
+  .print-sheet .ps-price span{font-size:10pt;color:#5b6b7d;font-weight:700}
+  .print-sheet .ps-price b{font-size:16pt;color:#16283f}
+  .print-sheet .ps-neg{font-size:10pt;color:#5b6b7d;font-weight:700}
+  .print-sheet .ps-facts{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:0 0 4mm;border:1px solid #d6dee8;border-radius:10px;overflow:hidden}
+  .print-sheet .ps-facts > div{display:flex;gap:6px;padding:2.6mm 4mm;border-bottom:1px solid #e6ecf3}
+  .print-sheet .ps-facts dt{min-width:26mm;color:#5b6b7d;font-weight:700;font-size:10pt}
+  .print-sheet .ps-facts dd{margin:0;font-weight:700}
+  .print-sheet .ps-inst{border:1px solid #d6dee8;border-radius:10px;padding:3mm 4mm;margin:0 0 4mm}
+  .print-sheet .ps-inst h2{font-size:11pt;margin:0 0 2mm;color:#16283f}
+  .print-sheet .ps-inst > div{display:flex;justify-content:space-between;padding:1.4mm 0;border-bottom:1px dashed #e6ecf3}
+  .print-sheet .ps-inst > div b{font-weight:800}
+  .print-sheet .ps-note{margin:2mm 0 0;font-size:9pt;color:#5b6b7d}
+  .print-sheet .ps-foot{display:flex;align-items:center;gap:8mm;border-top:2px solid #203554;padding-top:5mm;margin-top:6mm}
+  .print-sheet .ps-contact span{display:block;font-size:9.5pt;color:#5b6b7d;font-weight:700}
+  .print-sheet .ps-contact b{display:block;font-size:19pt;color:#16283f;letter-spacing:.5px}
+  .print-sheet .ps-url{font-size:9pt;color:#5b6b7d}
+  .print-sheet .ps-qr{margin-inline-start:auto;text-align:center}
+  .print-sheet .ps-qr img{display:block;width:110px;height:110px}
+  .print-sheet .ps-qr span{display:block;font-size:8.5pt;color:#5b6b7d;margin-top:1mm}
+  .print-sheet .ps-disc{margin:5mm 0 0;font-size:9pt;color:#5b6b7d;border-top:1px solid #e6ecf3;padding-top:2.5mm}
+  .print-btn{display:none!important}
+}

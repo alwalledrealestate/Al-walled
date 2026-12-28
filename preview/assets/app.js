@@ -72,6 +72,13 @@
     box.appendChild(a);
   })();
 
+
+  /* ---------- unit page: «اطبع الوحدة» (Bayut stage 5) ---------- */
+  (function initPrint() {
+    var btns = $$('[data-print]');
+    btns.forEach(function (b) { b.addEventListener('click', function () { window.print(); }); });
+  })();
+
   /* ---------- home: filters / search / sort / load more ---------- */
   var grid = $('#unitsGrid');
   if (!grid) return;
@@ -708,7 +715,11 @@
       var chip = chipBtns.filter(function (b) { return b.dataset.flag === state.flag; })[0];
       if (chip) bits.push('المطلوب: ' + chip.textContent.replace(/[0-9٠-٩]+/g, '').trim());
     }
-    if (state.q) bits.push('بحث: ' + state.q);
+    if (state.q) {
+      /* a sentence search already means real filters: send the interpreted version */
+      var pq = parsed(state.q);
+      bits.push('بحث: ' + (pq && pq.bits.length ? pq.bits.join(' · ') : state.q));
+    }
     return bits;
   }
   function syncAlert() {
