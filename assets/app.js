@@ -177,6 +177,60 @@
       return { words: arTokens(blob), digits: (d.search || '').replace(/[^\d]/g, ' ') };
     });
   }
+  /* Sentence search (Bayut stage 3): «شقة 3 غرف أقل من مليون» becomes real filters.
+     Only words the data actually has are interpreted; anything else stays ordinary search text. */
+  var AR_FLAG = [
+    ['على البحر', 'sea'], ['اول تقاطع', 'firstrow'],
+    ['اسانسير', 'elev'], ['مصعد', 'elev'], ['مفروش', 'furnished'],
+    ['تقسيط', 'inst'], ['تسليم فوري', 'ready'], ['جاهز', 'ready']
+  ];
+  function parseQuery(q) {
+    var norm = arNorm(String(q || ''));
+    var p = { cat: null, beds: null, pmin: null, pmax: null, amin: null, amax: null, flags: [], rest: '', bits: [] };
+    var work = ' ' + norm + ' ';
+    function money(n, unit) {
+      var v = n ? Number(n) : 1;
+      if (unit === 'مليون' || (!unit && v < 100)) v = v * 1000000;
+      else if (unit === 'الف') v = v * 1000;
+      return v;
+    }
+    work = work.replace(/(^|\s)(شقه|شقق)(\s|$)/, function () { p.cat = 'apartment'; p.bits.push('شقق'); return ' '; });
+    work = work.replace(/(^|\s)(شاليه|شاليهات)(\s|$)/, function () { p.cat = 'chalet'; p.bits.push('شاليهات'); return ' '; });
+    work = work.replace(/(^|\s)(فيلا|فلل)(\s|$)/, function () { p.cat = 'villa'; p.bits.push('فلل'); return ' '; });
+    work = work.replace(/([0-9]+)\s*غرف[هات]*/, function (m, n) { p.beds = Number(n); p.bits.push(n + ' غرف'); return ' '; });
+    work = work.replace(/غرفتين/, function () { p.beds = 2; p.bits.push('غرفتان'); return ' '; });
+    work = work.replace(/(^|\s)غرفه(\s|$)/, function () { p.beds = 1; p.bits.push('غرفة'); return ' '; });
+    work = work.replace(/(اقل من|تحت|حدود|لغايه|في حدود)\s*([0-9.]+)?\s*(مليون|الف)?/, function (m, w, n, unit) {
+      var v = money(n, unit);
+      if (v > 0) { p.pmax = v; p.bits.push('حتى ' + v.toLocaleString('en-US') + ' جنيه'); }
+      return ' ';
+    });
+    work = work.replace(/(فوق|اكثر من)\s*([0-9.]+)?\s*(مليون|الف)?/, function (m, w, n, unit) {
+      var v = money(n, unit);
+      if (v > 0) { p.pmin = v; p.bits.push('أكثر من ' + v.toLocaleString('en-US') + ' جنيه'); }
+      return ' ';
+    });
+    work = work.replace(/([0-9]+)\s*(متر|م2)/, function (m, n) {
+      var v = Number(n);
+      if (v > 20) { p.amin = Math.round(v * 0.9); p.amax = Math.round(v * 1.1); p.bits.push('حوالي ' + v + ' م²'); }
+      return ' ';
+    });
+    AR_FLAG.forEach(function (pair) {
+      var needle = arNorm(pair[0]);
+      if (norm.indexOf(needle) !== -1) {
+        if (p.flags.indexOf(pair[1]) === -1) { p.flags.push(pair[1]); p.bits.push(pair[0]); }
+        work = work.split(needle).join(' ');
+      }
+    });
+    p.rest = work.replace(/\s+/g, ' ').trim();
+    return p;
+  }
+  var parseCache = { q: null, p: null };
+  function parsed(q) {
+    if (parseCache.q !== q) parseCache = { q: q, p: parseQuery(q) };
+    return parseCache.p;
+  }
+
   function searchHit(card, q) {
     if (!searchIndex) buildIndex();
     var tokens = arTokens(q);
@@ -220,7 +274,16 @@
     if (!inRange(num(d.price), state.pmin, state.pmax)) return false;
     if (!inRange(num(d.area), state.amin, state.amax)) return false;
     if (state.q) {
-      if (!searchHit(card, state.q)) return false;
+      var pq = parsed(state.q);
+      if (pq.cat && d.cat !== pq.cat) return false;
+      if (pq.beds != null && Number(d.beds || 0) !== pq.beds) return false;
+      if (pq.pmax != null && !(Number(d.price) > 0 && Number(d.price) <= pq.pmax)) return false;
+      if (pq.pmin != null && !(Number(d.price) >= pq.pmin)) return false;
+      if (pq.amin != null && !(Number(d.area) >= pq.amin && Number(d.area) <= pq.amax)) return false;
+      for (var fi = 0; fi < pq.flags.length; fi++) {
+        if ((' ' + (d.flags || '') + ' ').indexOf(' ' + pq.flags[fi] + ' ') === -1) return false;
+      }
+      if (pq.rest && !searchHit(card, pq.rest)) return false;
     }
     return true;
   }
@@ -600,6 +663,15 @@
     });
   });
   /* «اطلب وحدتك»: the WhatsApp message follows whatever the visitor is filtering for */
+  function syncParsed() {
+    var box = document.getElementById('qParse');
+    if (!box) return;
+    var p = state.q ? parsed(state.q) : null;
+    if (!p || !p.bits.length) { box.hidden = true; box.textContent = ''; return; }
+    box.hidden = false;
+    box.textContent = 'فهمنا البحث: ' + p.bits.join(' · ');
+  }
+
   function syncRequest() {
     var btn = document.getElementById('reqBtn');
     if (!btn) return;
@@ -616,7 +688,7 @@
     btn.href = 'https://wa.me/201068914209?text=' + encodeURIComponent(msg);
   }
   var _render = render;
-  render = function (a) { _render(a); syncChips(); syncRequest(); };
+  render = function (a) { _render(a); syncChips(); syncRequest(); syncParsed(); };
   syncChips(); syncRequest();
   ['clearFilters', 'clearFiltersTop'].forEach(function (id) {
     var b = document.getElementById(id);
