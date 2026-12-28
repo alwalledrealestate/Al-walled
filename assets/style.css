@@ -581,3 +581,12 @@ dd .btn-xs{margin:2px 0}
   .print-sheet .ps-disc{margin:5mm 0 0;font-size:9pt;color:#5b6b7d;border-top:1px solid #e6ecf3;padding-top:2.5mm}
   .print-btn{display:none!important}
 }
+
+/* sold units stay listed, marked «تم البيع» (Ali's rule) */
+.tag-sold{background:#fbe3e1;color:#7a1f18;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px}
+.card[data-status="sold"] .card-media img{filter:saturate(.75)}
+.card[data-status="sold"] .price-row{opacity:.85}
+
+/* cards without a photo: the status badge sits above the price, not over it */
+.card.no-media .badge{position:static;display:inline-block;align-self:flex-start;margin:0 0 8px;max-width:calc(100% - 56px)}
+.card.no-media .card-body{padding-top:12px}
