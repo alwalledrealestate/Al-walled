@@ -456,9 +456,9 @@
       body.innerHTML = ids.map(function (id) {
         var c = cardFor(id);
         if (!c) return '';
-        var price = c.dataset.price ? Number(c.dataset.price).toLocaleString('en-US') + ' جنيه' : 'السعر على واتساب';
+        var price = c.dataset.price ? '<span class="fav-price">' + Number(c.dataset.price).toLocaleString('en-US') + ' جنيه</span>' : '';
         return '<div class="fav-row"><a href="' + c.dataset.url + '"><b>' + c.dataset.ref + '</b> — ' + c.dataset.title +
-          '</a><span class="fav-price">' + price + '</span>' +
+          '</a>' + price +
           '<button type="button" class="fav-del" data-fav-del="' + id + '" aria-label="إزالة">✕</button></div>';
       }).join('');
       $$('[data-fav-del]').forEach(function (b) {
