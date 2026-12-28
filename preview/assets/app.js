@@ -687,9 +687,48 @@
     var msg = 'السلام عليكم، عايز أطلب وحدة في شاطئ النخيل.' + (bits.length ? ' ' + bits.join('، ') + '.' : '');
     btn.href = 'https://wa.me/201068914209?text=' + encodeURIComponent(msg);
   }
+
+  /* ---------- «نبّهني بالجديد» (Bayut stage 4): saved-search alert as a WhatsApp link ----------
+     Same filter state the «اطلب وحدتك» link already uses. The row stays hidden until at least one
+     filter (type, rooms, budget, area, quick chip or search) is active, so the link never sends
+     an empty message. No backend: the message is the saved search. */
+  function alertBits() {
+    var bits = [];
+    if (state.cat !== 'all' && LABELS.cat[state.cat]) bits.push('النوع: ' + LABELS.cat[state.cat]);
+    if (state.beds !== 'all' && LABELS.beds[state.beds]) bits.push('الغرف: ' + LABELS.beds[state.beds]);
+    if (state.pmin != null || state.pmax != null) {
+      bits.push('الميزانية: ' + (state.pmin != null ? Number(state.pmin).toLocaleString('en-US') : 'بدون حد أدنى') +
+        ' إلى ' + (state.pmax != null ? Number(state.pmax).toLocaleString('en-US') : 'بدون حد أقصى') + ' جنيه');
+    }
+    if (state.amin != null || state.amax != null) {
+      bits.push('المساحة: ' + (state.amin != null ? state.amin : 'بدون حد أدنى') +
+        ' إلى ' + (state.amax != null ? state.amax : 'بدون حد أقصى') + ' م²');
+    }
+    if (state.flag) {
+      var chip = chipBtns.filter(function (b) { return b.dataset.flag === state.flag; })[0];
+      if (chip) bits.push('المطلوب: ' + chip.textContent.replace(/[0-9٠-٩]+/g, '').trim());
+    }
+    if (state.q) bits.push('بحث: ' + state.q);
+    return bits;
+  }
+  function syncAlert() {
+    var row = document.getElementById('alertRow');
+    var btn = document.getElementById('alertBtn');
+    if (!row || !btn) return;
+    var bits = alertBits();
+    if (!bits.length) {
+      row.hidden = true;
+      btn.setAttribute('href', 'https://wa.me/201068914209');
+      return;
+    }
+    var msg = 'السلام عليكم، عايز أبلغوني أول ما تنزل وحدات جديدة بنفس المواصفات دي في شاطئ النخيل: ' +
+      bits.join('، ') + '.';
+    btn.href = 'https://wa.me/201068914209?text=' + encodeURIComponent(msg);
+    row.hidden = false;
+  }
   var _render = render;
-  render = function (a) { _render(a); syncChips(); syncRequest(); syncParsed(); };
-  syncChips(); syncRequest();
+  render = function (a) { _render(a); syncChips(); syncRequest(); syncParsed(); syncAlert(); };
+  syncChips(); syncRequest(); syncAlert();
   ['clearFilters', 'clearFiltersTop'].forEach(function (id) {
     var b = document.getElementById(id);
     if (b) b.addEventListener('click', function () { clearFilters(); });
