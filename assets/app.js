@@ -520,13 +520,8 @@
         sync();
       });
     });
-    function ask(c, kind) {
-      var key = 'wa' + kind.charAt(0).toUpperCase() + kind.slice(1);
-      var url = c.dataset[key] || c.dataset.waAsk;
-      return '<a class="cmp-ask" href="' + url + '" target="_blank" rel="noopener">اسأل الشركة</a>';
-    }
     function row(label, values) {
-      return '<tr><th>' + label + '</th>' + values.map(function (v) { return '<td>' + (v || '—') + '</td>'; }).join('') + '</tr>';
+      return '<tr><th>' + label + '</th>' + values.map(function (v) { return '<td>' + (v || '') + '</td>'; }).join('') + '</tr>';
     }
     function open() {
       if (!picked.length) return;
@@ -534,18 +529,23 @@
       var head = '<tr><th></th>' + cards.map(function (c) {
         return '<td><a href="' + c.dataset.url + '"><b>' + c.dataset.ref + '</b></a><br><span class="cmp-sub">' + c.dataset.title + '</span></td>';
       }).join('') + '</tr>';
+      var rows = [
+        ['النوع', cards.map(function (c) { return c.dataset.type || ''; })],
+        ['المساحة', cards.map(function (c) { return c.dataset.area ? c.dataset.area + ' م²' : ''; })],
+        ['غرف النوم', cards.map(function (c) { return c.dataset.beds || ''; })],
+        ['الحمامات', cards.map(function (c) { return c.dataset.baths || ''; })],
+        ['الدور', cards.map(function (c) { return c.dataset.floorlabel || ''; })],
+        ['السعر', cards.map(function (c) {
+            return c.dataset.price ? Number(c.dataset.price).toLocaleString('en-US') + ' جنيه' : '';
+          })],
+        ['التقسيط', cards.map(function (c) { return c.dataset.inst || ''; })],
+        ['المستندات', cards.map(function (c) { return c.dataset.papers || ''; })],
+        ['التوافر', cards.map(function (c) {
+            return c.dataset.status === 'unconfirmed' ? 'التوافر قيد التأكيد' : (c.dataset.status === 'sold' ? 'تم البيع' : 'متاحة');
+          })]
+      ].filter(function (r) { return r[1].some(function (v) { return v; }); });
       var html = '<table class="cmp-table">' + head
-        + row('النوع', cards.map(function (c) { return c.dataset.type; }))
-        + row('المساحة', cards.map(function (c) { return c.dataset.area ? c.dataset.area + ' م²' : ask(c, 'area'); }))
-        + row('غرف النوم', cards.map(function (c) { return c.dataset.beds ? c.dataset.beds : ask(c, 'ask'); }))
-        + row('الحمامات', cards.map(function (c) { return c.dataset.baths ? c.dataset.baths : ask(c, 'ask'); }))
-        + row('الدور', cards.map(function (c) { return c.dataset.floorlabel || ask(c, 'ask'); }))
-        + row('السعر', cards.map(function (c) {
-            return c.dataset.price ? Number(c.dataset.price).toLocaleString('en-US') + ' جنيه' : ask(c, 'price');
-          }))
-        + row('التقسيط', cards.map(function (c) { return c.dataset.inst || ask(c, 'inst'); }))
-        + row('المستندات', cards.map(function (c) { return c.dataset.papers || ask(c, 'docs'); }))
-        + row('التوافر', cards.map(function (c) { return c.dataset.status === 'unconfirmed' ? 'التوافر قيد التأكيد' : (c.dataset.status === 'sold' ? 'تم البيع' : 'متاحة'); }))
+        + rows.map(function (r) { return row(r[0], r[1]); }).join('')
         + '</table>';
       body.innerHTML = html;
       modal.hidden = false;

@@ -507,3 +507,5 @@ dd .btn-xs{margin:2px 0}
 /* calm marker for unconfirmed availability (2026-12-28) */
 .badge.quiet{background:rgba(255,255,255,.9);color:var(--ink3);border:1px solid var(--line);font-weight:700;font-size:11px}
 .tag-solid.quiet{background:var(--surface2);color:var(--ink3);border:1px solid var(--line)}
+.contact-note{margin:12px 0 0;font-size:13.5px;color:var(--ink3)}
+.contact-note a{color:var(--ink3);font-weight:800;text-decoration:none}
