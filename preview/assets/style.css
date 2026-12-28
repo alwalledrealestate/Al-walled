@@ -1,16 +1,20 @@
 /* شركة الوليد العقارية — v2 trial. Mobile-first, Arabic RTL. */
 :root{
   --bg:#fbf8f4; --surface:#fff; --surface2:#f4efe9;
-  --ink:#2e2320; --ink2:#6d5f59; --ink3:#8c7d76; --line:#e9dfd7;
+  --ink:#2e2320; --ink2:#6d5f59; --ink3:#6b5d56; --line:#e9dfd7;
   --brand:#203554; --brand-dk:#16283f; --brand-soft:#eaf0f7;
   --brand-2:#adb9c7;
-  --green:#128c4b; --green-dk:#0d6f3b;
+  --green:#0f7a41; --green-dk:#0b6435;
   --gold:#9a7b25;
   --r:16px; --r-sm:10px;
   --shadow:0 1px 2px rgba(46,35,32,.05), 0 10px 26px -16px rgba(46,35,32,.35);
   --maxw:1120px;
 }
 *{box-sizing:border-box}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.btn:focus-visible,.opt:focus-visible,.tool-btn:focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+a:focus-visible{outline:3px solid var(--brand);outline-offset:2px;border-radius:4px}
+
 html{scroll-behavior:smooth; scroll-padding-top:74px}
 body{margin:0;background:var(--bg);color:var(--ink);
   font-family:"Noto Naskh Arabic","Noto Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;
@@ -38,7 +42,7 @@ p{margin:0 0 10px}
 .brand-name{font-weight:800;font-size:15.5px;color:var(--brand-dk)}
 .brand-sub{font-size:11px;color:var(--ink3);font-weight:600}
 .hdr-actions{display:flex;align-items:center;gap:8px}
-.icon-btn{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--surface);
+.icon-btn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);
   display:grid;place-items:center;cursor:pointer;color:var(--ink)}
 .hdr-call{display:none}
 .nav{display:none}
@@ -73,12 +77,12 @@ p{margin:0 0 10px}
 .hero-media{position:absolute;inset:0}
 .hero-media img{width:100%;height:100%;object-fit:cover;filter:saturate(1.05)}
 .hero::after{content:"";position:absolute;inset:0;
-  background:linear-gradient(180deg,rgba(24,15,12,.55) 0%,rgba(24,15,12,.42) 40%,rgba(24,15,12,.78) 100%)}
-.hero-in{position:relative;z-index:2;padding:26px 0 22px}
+  background:linear-gradient(180deg,rgba(24,15,12,.58) 0%,rgba(24,15,12,.56) 45%,rgba(24,15,12,.82) 100%)}
+.hero-in{position:relative;z-index:2;padding-block:26px 22px}
 .hero-eyebrow{display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.16);
   border:1px solid rgba(255,255,255,.28);padding:5px 12px;border-radius:999px;font-size:12.5px;font-weight:700}
 .hero h1{margin:12px 0 8px;text-shadow:0 2px 14px rgba(0,0,0,.35)}
-.hero p{color:#f3e9e4;font-size:14.5px;max-width:44ch;margin:0 0 16px}
+.hero p{color:#fdf7f4;font-size:14.5px;max-width:44ch;margin:0 0 16px}
 .count-pill{display:inline-flex;align-items:baseline;gap:7px;background:#fff;color:var(--ink);
   border-radius:999px;padding:7px 14px;font-weight:800;font-size:14px;box-shadow:var(--shadow)}
 .count-pill b{color:var(--brand);font-size:16px}
@@ -197,7 +201,7 @@ table.compare a{color:var(--brand-dk);font-weight:800;text-decoration:none}
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
 .note{font-size:12.5px;color:var(--ink3);margin-top:10px}
 .site-footer{background:#241a17;color:#e8ddd6;margin-top:34px;padding:26px 0 96px}
-.site-footer a{color:#f0e6df;text-decoration:none}
+.site-footer a{color:#f0e6df;text-decoration:none;display:inline-block;padding:7px 0;min-height:40px}
 .f-grid{display:grid;gap:18px}
 @media(min-width:760px){.f-grid{grid-template-columns:1.3fr 1fr 1fr}}
 .f-brand{font-weight:800;font-size:16px;color:#fff}
@@ -265,7 +269,7 @@ table.compare a{color:var(--brand-dk);font-weight:800;text-decoration:none}
   .brand-mark{width:30px;height:30px;font-size:13px;border-radius:9px}
   .hdr{min-height:56px;gap:6px}
   .hdr .btn-sm{padding:8px 12px;font-size:13px}
-  .icon-btn{width:36px;height:36px}
+  .icon-btn{width:44px;height:44px}
 }
 @media(max-width:859px){ .nav.open .nav-call{display:block;color:var(--brand);font-weight:800} }
 
@@ -300,8 +304,8 @@ body.unit-page .float-wa{display:none}
 }
 @media(min-width:760px) and (max-width:899px){ .pb-cta{width:auto;margin-inline-start:auto} }
 
-.btn-sm{min-height:36px}
-.icon-btn{min-height:36px}
+.btn-sm{min-height:42px}
+.icon-btn{min-height:44px}
 
 #loadMore{margin-top:14px}
 
@@ -421,8 +425,8 @@ body.unit-page .float-wa{display:none}
 .num{unicode-bidi:isolate}
 .phone,.price-big,.pb-ppm,.inst-row b{unicode-bidi:isolate}
 .tool-actions{display:flex;gap:6px;flex-wrap:wrap;margin-inline-start:auto}
-.tool-btn{border:1px solid var(--line);background:var(--surface);color:var(--ink2);font:inherit;font-size:12.5px;
-  font-weight:700;padding:7px 11px;border-radius:10px;cursor:pointer;min-height:36px}
+.tool-btn{min-height:44px;border:1px solid var(--line);background:var(--surface);color:var(--ink2);font:inherit;font-size:12.5px;
+  font-weight:700;padding:9px 12px;border-radius:10px;cursor:pointer;min-height:44px}
 .tool-btn:hover{border-color:var(--brand);color:var(--brand)}
 .tool-btn:active{transform:translateY(1px)}
 .price-terms{font-size:12px;color:var(--ink3);line-height:1.6;margin:0 0 10px}
@@ -435,7 +439,7 @@ body.unit-page .float-wa{display:none}
 
 /* ---- compare ---- */
 .cmp-btn{position:absolute;top:10px;inset-inline-end:10px;z-index:3;border:1px solid rgba(255,255,255,.7);
-  background:rgba(12,20,40,.55);color:#fff;font:inherit;font-size:12px;font-weight:800;padding:5px 10px;
+  background:rgba(12,20,40,.62);color:#fff;font:inherit;font-size:12px;font-weight:800;padding:6px 12px;min-height:40px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;
   border-radius:9px;cursor:pointer;backdrop-filter:blur(4px)}
 .cmp-btn.on{background:var(--brand);border-color:var(--brand)}
 .card{position:relative}
@@ -463,7 +467,7 @@ body.cmp-on .float-wa{bottom:74px}
 .cmp-modal[hidden]{display:none}
 
 /* ---- WhatsApp CTAs that replace missing data (2026-12-27) ---- */
-.btn-xs{padding:6px 10px;font-size:12.5px;border-radius:8px;min-height:30px;line-height:1.2}
+.btn-xs{padding:6px 10px;font-size:12.5px;border-radius:8px;min-height:40px;line-height:1.2}
 .price-row .btn-xs{font-weight:700}
 .mini-wa{color:var(--green);font-weight:700;font-size:13px}
 .ask-link{color:var(--brand);font-weight:700;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
@@ -481,7 +485,7 @@ dd .btn-xs{margin:2px 0}
 /* ---- favourites, share, sell CTA, short video (2026-12-27) ---- */
 .nav-sell{color:var(--green);font-weight:800;font-size:13.5px;white-space:nowrap;text-decoration:none}
 .nav-sell:hover{color:var(--green-dk)}
-.card-fav{position:absolute;inset-inline-end:10px;top:52px;z-index:3;width:32px;height:32px;border-radius:50%;
+.card-fav{position:absolute;inset-inline-end:10px;top:54px;z-index:3;width:40px;height:40px;border-radius:50%;
   border:1px solid rgba(255,255,255,.7);background:rgba(255,255,255,.92);color:var(--brand);font-size:16px;
   line-height:1;display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .card-fav.on{background:var(--brand);color:#fff;border-color:var(--brand)}
