@@ -555,7 +555,7 @@ dd .btn-xs{margin:2px 0}
   .print-sheet .ps-head b{display:block;font-size:14pt;color:#16283f}
   .print-sheet .ps-head span{display:block;font-size:9.5pt;color:#5b6b7d}
   .print-sheet .ps-status{margin-inline-start:auto;border:1px solid #203554;border-radius:20px;padding:2px 12px;font-size:10pt;font-weight:800;color:#203554}
-  .print-sheet h1{font-size:17pt;margin:0 0 2mm;color:#16283f;line-height:1.35}
+  .print-sheet h1,.print-sheet .ps-title{font-size:17pt;margin:0 0 2mm;color:#16283f;line-height:1.35}
   .print-sheet .ps-kicker{margin:0 0 3mm;font-size:10.5pt;color:#5b6b7d;font-weight:700}
   .print-sheet .ps-hl{margin:0 0 3mm;font-weight:800;color:#203554;font-size:10.5pt}
   .print-sheet .ps-price{display:flex;align-items:baseline;gap:8px;border:1px solid #d6dee8;border-radius:10px;padding:4mm 5mm;margin:0 0 4mm;background:#f4f7fb}
@@ -590,3 +590,12 @@ dd .btn-xs{margin:2px 0}
 /* cards without a photo: the status badge sits above the price, not over it */
 .card.no-media .badge{position:static;display:inline-block;align-self:flex-start;margin:0 0 8px;max-width:calc(100% - 56px)}
 .card.no-media .card-body{padding-top:12px}
+
+/* SEO: FAQ + intro paragraph */
+.seo-intro{margin:10px 0 0;color:var(--ink2);line-height:1.9;font-size:15px}
+.seo-intro b{color:var(--brand-dk)}
+.faq{display:grid;gap:10px}
+.faq-item{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.faq-item summary{cursor:pointer;font-weight:800;color:var(--brand-dk)}
+.faq-item summary::marker{color:var(--brand)}
+.faq-item p{margin:8px 0 0;color:var(--ink2);line-height:1.8}
