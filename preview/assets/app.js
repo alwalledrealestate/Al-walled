@@ -81,7 +81,7 @@
   var limit = LIMIT;
   var state = {
     cat: 'all', pmin: null, pmax: null, amin: null, amax: null,
-    beds: 'all', floor: 'all', pay: 'all', status: 'all', q: '', sort: 'new'
+    beds: 'all', floor: 'all', pay: 'all', status: 'all', q: '', sort: 'new', flag: null
   };
   var GROUPS = ['cat', 'beds', 'floor', 'pay', 'status'];
   var LABELS = {
@@ -204,6 +204,7 @@
 
   function matches(card) {
     var d = card.dataset;
+    if (state.flag && (' ' + (d.flags || '') + ' ').indexOf(' ' + state.flag + ' ') === -1) return false;
     if (state.cat !== 'all' && d.cat !== state.cat) return false;
     if (state.status !== 'all' && d.status !== state.status) return false;
     if (state.pay === 'cash' && d.pay !== '1') return false;
@@ -571,6 +572,7 @@
   if (apply) apply.addEventListener('click', function () { closeSheet(); var u = $('#units'); if (u) u.scrollIntoView({ behavior: 'smooth' }); });
   function clearFilters() {
     state.cat = state.beds = state.floor = state.pay = state.status = 'all';
+    state.flag = null;
     state.pmin = state.pmax = state.amin = state.amax = null;
     sync(); render();
   }
@@ -582,6 +584,40 @@
     if (el.sort) el.sort.value = 'new';
     sync(); render();
   }
+  /* quick chips: one flag at a time, tap again to clear */
+  var chipBtns = $$('.chip-btn');
+  function syncChips() {
+    chipBtns.forEach(function (b) {
+      var on = b.dataset.flag === state.flag;
+      b.setAttribute('aria-pressed', String(on));
+      b.classList.toggle('on', on);
+    });
+  }
+  chipBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      state.flag = (state.flag === b.dataset.flag) ? null : b.dataset.flag;
+      syncChips(); render();
+    });
+  });
+  /* «اطلب وحدتك»: the WhatsApp message follows whatever the visitor is filtering for */
+  function syncRequest() {
+    var btn = document.getElementById('reqBtn');
+    if (!btn) return;
+    var bits = [];
+    if (state.cat !== 'all' && LABELS.cat[state.cat]) bits.push('النوع: ' + LABELS.cat[state.cat]);
+    if (state.beds !== 'all' && LABELS.beds[state.beds]) bits.push('الغرف: ' + LABELS.beds[state.beds]);
+    if (state.pmin || state.pmax) bits.push('الميزانية: ' + (state.pmin ? Number(state.pmin).toLocaleString('en-US') : '—') + ' إلى ' + (state.pmax ? Number(state.pmax).toLocaleString('en-US') : '—') + ' جنيه');
+    if (state.amin || state.amax) bits.push('المساحة: ' + (state.amin || '—') + ' إلى ' + (state.amax || '—') + ' م²');
+    if (state.flag) {
+      var chip = chipBtns.filter(function (b) { return b.dataset.flag === state.flag; })[0];
+      if (chip) bits.push('المطلوب: ' + chip.textContent.replace(/[0-9٠-٩]+/g, '').trim());
+    }
+    var msg = 'السلام عليكم، عايز أطلب وحدة في شاطئ النخيل.' + (bits.length ? ' ' + bits.join('، ') + '.' : '');
+    btn.href = 'https://wa.me/201068914209?text=' + encodeURIComponent(msg);
+  }
+  var _render = render;
+  render = function (a) { _render(a); syncChips(); syncRequest(); };
+  syncChips(); syncRequest();
   ['clearFilters', 'clearFiltersTop'].forEach(function (id) {
     var b = document.getElementById(id);
     if (b) b.addEventListener('click', function () { clearFilters(); });

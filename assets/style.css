@@ -31,6 +31,14 @@ p{margin:0 0 10px}
 .muted{color:var(--ink2)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip-btn{flex:0 0 auto;min-height:40px;border:1px solid var(--line);background:var(--surface);color:var(--ink2);
+  border-radius:999px;padding:8px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.chip-btn b{font-weight:800;color:var(--brand);margin-inline-start:4px}
+.chip-btn.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.chip-btn.on b{color:#fff}
+
 /* ---------- header ---------- */
 .site-header{position:sticky;top:0;z-index:60;background:rgba(251,248,244,.94);
   backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
