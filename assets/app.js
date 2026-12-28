@@ -386,16 +386,6 @@
     var u = $('#units');
     if (u && u.getBoundingClientRect().top < -4) window.scrollTo(0, u.offsetTop - 8);
   }
-  /* double-press guard: the first Back on the home page never leaves the site */
-  var exitArmed = false, exitTimer = null;
-  function pushGuard() {
-    try {
-      var st = history.state || {};
-      var url = location.pathname + location.search + (location.hash || '');
-      if (st.alwGuard) { history.replaceState({ alwGuard: 1 }, '', url); }
-      else { history.pushState({ alwGuard: 1 }, '', url); }
-    } catch (e) { }
-  }
   function toast(msg) {
     var t = document.getElementById('alwToast');
     if (!t) {
@@ -412,16 +402,11 @@
     clearTimeout(t._hide);
     t._hide = setTimeout(function () { t.style.opacity = '0'; }, 1800);
   }
-  pushGuard();
+  /* Back behaves normally (Ali, 2026-12-27): no exit toast, no double press.
+     If a filter or search is active, one Back clears it and keeps the visitor here. */
   window.addEventListener('popstate', function () {
     pushedFilterState = false;
-    if (activeCount() > 0) { resetForBack(); goToList(); pushGuard(); return; }
-    if (exitArmed) { exitArmed = false; clearTimeout(exitTimer); history.back(); return; }
-    exitArmed = true;
-    toast('اضغط مرة أخرى للخروج من الموقع');
-    clearTimeout(exitTimer);
-    exitTimer = setTimeout(function () { exitArmed = false; }, 2000);
-    pushGuard();
+    if (activeCount() > 0) { resetForBack(); goToList(); }
   });
 
   if (el.q) {
@@ -442,6 +427,67 @@
   }
 
   if (el.sort) el.sort.addEventListener('change', function () { state.sort = el.sort.value; render(); });
+  /* ---------- saved units on this device only ---------- */
+  (function initFavorites() {
+    var KEY = 'alwFavs';
+    var modal = document.getElementById('favModal');
+    var body = document.getElementById('favBody');
+    var openBtn = document.getElementById('favOpen');
+    var countEl = document.getElementById('favCount');
+    if (!modal || !body || !openBtn) return;
+    var ids = [];
+    try { ids = JSON.parse(localStorage.getItem(KEY) || '[]') || []; } catch (e) { ids = []; }
+    ids = ids.filter(function (v) { return v != null; }).map(String);
+    function save() { try { localStorage.setItem(KEY, JSON.stringify(ids)); } catch (e) { } }
+    function cardFor(id) { return document.querySelector('.card[data-id="' + id + '"]'); }
+    function sync() {
+      if (countEl) countEl.textContent = ids.length;
+      $$('.fav-btn[data-fav]').forEach(function (b) {
+        var on = ids.indexOf(String(b.dataset.fav)) !== -1;
+        b.setAttribute('aria-pressed', String(on));
+        b.classList.toggle('on', on);
+        if (b.classList.contains('card-fav')) b.textContent = on ? '♥' : '♡';
+        if (b.classList.contains('fav-page')) b.textContent = on ? '♥ محفوظة في المفضلة' : '♡ حفظ في المفضلة';
+      });
+      if (!ids.length) {
+        body.innerHTML = '<p class="fav-empty">لا توجد وحدات محفوظة بعد. اضغط ♡ على أي وحدة لحفظها هنا.</p>';
+        return;
+      }
+      body.innerHTML = ids.map(function (id) {
+        var c = cardFor(id);
+        if (!c) return '';
+        var price = c.dataset.price ? Number(c.dataset.price).toLocaleString('en-US') + ' جنيه' : 'السعر على واتساب';
+        return '<div class="fav-row"><a href="' + c.dataset.url + '"><b>' + c.dataset.ref + '</b> — ' + c.dataset.title +
+          '</a><span class="fav-price">' + price + '</span>' +
+          '<button type="button" class="fav-del" data-fav-del="' + id + '" aria-label="إزالة">✕</button></div>';
+      }).join('');
+      $$('[data-fav-del]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          ids = ids.filter(function (x) { return x !== String(b.dataset.favDel); });
+          save(); sync();
+        });
+      });
+    }
+    $$('.fav-btn[data-fav]').forEach(function (b) {
+      b.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        var id = String(b.dataset.fav);
+        var i = ids.indexOf(id);
+        if (i === -1) { ids.push(id); toast('تم حفظ الوحدة في المفضلة'); }
+        else { ids.splice(i, 1); }
+        save(); sync();
+      });
+    });
+    openBtn.addEventListener('click', function () { sync(); modal.hidden = false; document.body.style.overflow = 'hidden'; });
+    $$('[data-fav-close]').forEach(function (b) {
+      b.addEventListener('click', function () { modal.hidden = true; document.body.style.overflow = ''; });
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !modal.hidden) { modal.hidden = true; document.body.style.overflow = ''; }
+    });
+    sync();
+  })();
+
   /* ---------- compare up to three units ---------- */
   (function initCompare() {
     var bar = document.getElementById('cmpBar');
@@ -474,6 +520,11 @@
         sync();
       });
     });
+    function ask(c, kind) {
+      var key = 'wa' + kind.charAt(0).toUpperCase() + kind.slice(1);
+      var url = c.dataset[key] || c.dataset.waAsk;
+      return '<a class="cmp-ask" href="' + url + '" target="_blank" rel="noopener">اسأل الشركة</a>';
+    }
     function row(label, values) {
       return '<tr><th>' + label + '</th>' + values.map(function (v) { return '<td>' + (v || '—') + '</td>'; }).join('') + '</tr>';
     }
@@ -485,15 +536,15 @@
       }).join('') + '</tr>';
       var html = '<table class="cmp-table">' + head
         + row('النوع', cards.map(function (c) { return c.dataset.type; }))
-        + row('المساحة', cards.map(function (c) { return c.dataset.area ? c.dataset.area + ' م²' : 'غير محددة'; }))
-        + row('غرف النوم', cards.map(function (c) { return c.dataset.beds ? c.dataset.beds : 'غير محدد'; }))
-        + row('الحمامات', cards.map(function (c) { return c.dataset.baths ? c.dataset.baths : 'غير محدد'; }))
-        + row('الدور', cards.map(function (c) { return c.dataset.floorlabel || 'غير محدد'; }))
+        + row('المساحة', cards.map(function (c) { return c.dataset.area ? c.dataset.area + ' م²' : ask(c, 'area'); }))
+        + row('غرف النوم', cards.map(function (c) { return c.dataset.beds ? c.dataset.beds : ask(c, 'ask'); }))
+        + row('الحمامات', cards.map(function (c) { return c.dataset.baths ? c.dataset.baths : ask(c, 'ask'); }))
+        + row('الدور', cards.map(function (c) { return c.dataset.floorlabel || ask(c, 'ask'); }))
         + row('السعر', cards.map(function (c) {
-            return c.dataset.price ? Number(c.dataset.price).toLocaleString('en-US') + ' جنيه' : 'السعر يُحدد عند التواصل.';
+            return c.dataset.price ? Number(c.dataset.price).toLocaleString('en-US') + ' جنيه' : ask(c, 'price');
           }))
-        + row('التقسيط', cards.map(function (c) { return c.dataset.inst || 'يُرجى التواصل لمعرفة تفاصيل السداد.'; }))
-        + row('المستندات', cards.map(function (c) { return c.dataset.papers || 'لم يتم توفير معلومات عن المستندات حتى الآن.'; }))
+        + row('التقسيط', cards.map(function (c) { return c.dataset.inst || ask(c, 'inst'); }))
+        + row('المستندات', cards.map(function (c) { return c.dataset.papers || ask(c, 'docs'); }))
         + row('التوافر', cards.map(function (c) { return c.dataset.status === 'unconfirmed' ? 'التوافر قيد التأكيد' : (c.dataset.status === 'sold' ? 'تم البيع' : 'متاحة'); }))
         + '</table>';
       body.innerHTML = html;

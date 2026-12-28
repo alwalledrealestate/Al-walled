@@ -434,7 +434,7 @@ body.unit-page .float-wa{display:none}
 }
 
 /* ---- compare ---- */
-.cmp-btn{position:absolute;top:8px;inset-inline-start:8px;z-index:3;border:1px solid rgba(255,255,255,.7);
+.cmp-btn{position:absolute;top:10px;inset-inline-end:10px;z-index:3;border:1px solid rgba(255,255,255,.7);
   background:rgba(12,20,40,.55);color:#fff;font:inherit;font-size:12px;font-weight:800;padding:5px 10px;
   border-radius:9px;cursor:pointer;backdrop-filter:blur(4px)}
 .cmp-btn.on{background:var(--brand);border-color:var(--brand)}
@@ -461,3 +461,46 @@ body.cmp-on .float-wa{bottom:74px}
 
 .cmp-bar[hidden]{display:none}
 .cmp-modal[hidden]{display:none}
+
+/* ---- WhatsApp CTAs that replace missing data (2026-12-27) ---- */
+.btn-xs{padding:6px 10px;font-size:12.5px;border-radius:8px;min-height:30px;line-height:1.2}
+.price-row .btn-xs{font-weight:700}
+.mini-wa{color:var(--green);font-weight:700;font-size:13px}
+.ask-link{color:var(--brand);font-weight:700;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+.ask-link:hover{color:var(--brand-dk)}
+.facade-tag{position:absolute;inset-inline-start:10px;bottom:10px;background:rgba(32,53,84,.86);color:#fff;
+  font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;letter-spacing:.2px}
+.card-media.facade,.g-main.facade{position:relative}
+.status-note{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.status-note p{margin:0}
+.gallery-cta{margin:10px 0 0}
+.inst-row .btn-xs{margin-top:2px}
+dd .btn-xs{margin:2px 0}
+.cmp-ask{color:var(--brand);font-weight:700;text-decoration:underline;white-space:nowrap}
+
+/* ---- favourites, share, sell CTA, short video (2026-12-27) ---- */
+.nav-sell{color:var(--green);font-weight:800;font-size:13.5px;white-space:nowrap;text-decoration:none}
+.nav-sell:hover{color:var(--green-dk)}
+.card-fav{position:absolute;inset-inline-end:10px;top:52px;z-index:3;width:32px;height:32px;border-radius:50%;
+  border:1px solid rgba(255,255,255,.7);background:rgba(255,255,255,.92);color:var(--brand);font-size:16px;
+  line-height:1;display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.card-fav.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.fav-btn.on{color:var(--brand);border-color:var(--brand);font-weight:800}
+.fav-modal[hidden]{display:none}
+.fav-modal{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center}
+.fav-panel{position:relative;background:var(--surface);width:100%;max-width:640px;max-height:80vh;overflow:auto;
+  border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.25)}
+@media(min-width:700px){.fav-panel{border-radius:16px;margin-bottom:6vh}}
+.fav-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.fav-row a{flex:1;text-decoration:none;color:inherit;font-weight:600}
+.fav-price{color:var(--brand-dk);font-weight:800;white-space:nowrap;font-size:13px}
+.fav-del{border:1px solid var(--line);background:var(--surface);border-radius:8px;width:30px;height:30px;cursor:pointer;color:var(--ink3)}
+.fav-empty{margin:14px 0;color:var(--ink3);font-size:14px}
+.short-video{margin-top:14px}
+.short-video video{width:100%;border-radius:14px;background:#000}
+@media(max-width:700px){.nav-sell{display:block;padding:10px 2px}}
+/* the unit CTA row now holds four buttons: let it wrap instead of overflowing */
+.price-bar{flex-wrap:wrap}
+.pb-cta{flex-wrap:wrap;min-width:0}
+.pb-cta .btn{flex:1 1 auto;min-width:0}
+@media(max-width:520px){.pb-cta .btn{flex:1 1 46%}}
