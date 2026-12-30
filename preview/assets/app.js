@@ -235,7 +235,7 @@
   var limit = LIMIT;
   var state = {
     cat: 'all', pmin: null, pmax: null, amin: null, amax: null,
-    beds: 'all', baths: 'all', floor: 'all', pay: 'all', status: 'all', q: '', sort: 'new', flag: null
+    beds: 'all', baths: 'all', finish: 'all', docs: 'all', floor: 'all', pay: 'all', status: 'all', q: '', sort: 'new', flag: null
   };
   var GROUPS = ['cat', 'beds', 'baths', 'finish', 'docs', 'floor', 'pay', 'status'];
   var LABELS = {
