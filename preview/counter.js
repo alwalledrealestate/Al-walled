@@ -188,6 +188,8 @@
 
   function init() {
     if (sk === OWNER_KEY) { panel(); return; }
+    /* ?nocount=1 marks this device as "not a visitor" (Ali's phones, agent checks) */
+    if (qs.get('nocount') === '1') { try { localStorage.setItem('aw-owner', 'nocount'); } catch (e) {} }
     track();
     ownerBtn();
   }
