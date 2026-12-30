@@ -44,6 +44,17 @@
     return false;
   }
 
+  /* anonymous visitor id: one random string per browser, no personal data.
+     It is what lets the report count PEOPLE (unique visitors) instead of taps. */
+  function vid() {
+    var k = '';
+    try { k = localStorage.getItem('aw-vid') || ''; } catch (e) { return 'x'; }
+    if (k) return k;
+    k = 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+    try { localStorage.setItem('aw-vid', k); } catch (e) {}
+    return k;
+  }
+
   /* ---------- demo store (browser only) ---------- */
   var demo = {
     read: function () { try { return JSON.parse(localStorage.getItem('aw-demo') || '{}'); } catch (e) { return {}; } },
@@ -91,7 +102,7 @@
   function logVisit(country) {
     try {
       var key = 'v' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
-      put(PATH + '/visits/' + key, { t: Date.now(), d: device(), p: pageLabel(), c: country || 'غير معروف' });
+      put(PATH + '/visits/' + key, { t: Date.now(), d: device(), p: pageLabel(), c: country || 'غير معروف', v: vid() });
       fetch(DB_URL + PATH + '/visits.json?shallow=true').then(function (r) { return r.json(); }).then(function (o) {
         var ks = Object.keys(o || {});
         if (ks.length <= 500) return;
@@ -183,6 +194,15 @@
       return;
     }
     try {
+      var ck = 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+      put(PATH + '/clicks/log/' + ck, { t: Date.now(), u: unit, k: kind, v: vid() });
+      fetch(DB_URL + PATH + '/clicks/log.json?shallow=true').then(function (r) { return r.json(); }).then(function (o) {
+        var ks = Object.keys(o || {});
+        if (ks.length <= 1000) return;
+        ks.sort().slice(0, ks.length - 1000).forEach(function (k) {
+          fetch(DB_URL + PATH + '/clicks/log/' + k + '.json', { method: 'DELETE', keepalive: true }).catch(function () {});
+        });
+      }).catch(function () {});
       bump(PATH + '/clicks/_total');
       bump(PATH + '/clicks/_daily/' + qatarDay());
       bump(PATH + '/clicks/' + unit + '/total');
@@ -294,7 +314,11 @@
       if (ctot) {
         h += '<h3 style="margin:16px 0 8px;font-size:15px">' + T.clicks + '</h3>';
         h += card(T.clickstotal, esc(ctot));
-        if (d.total) h += card(T.conv, (Math.round(ctot / d.total * 1000) / 10) + '%');
+        var pv = {}, pc = {};
+        Object.keys(d.visits || {}).forEach(function (k) { var v = (d.visits[k] || {}).v; if (v) pv[v] = 1; });
+        Object.keys(((d.clicks || {}).log) || {}).forEach(function (k) { var v = (d.clicks.log[k] || {}).v; if (v) pc[v] = 1; });
+        var nv = Object.keys(pv).length, nc = Object.keys(pc).length;
+        if (nv) h += card(T.conv, (Math.round(nc / nv * 1000) / 10) + '% (' + nc + ' / ' + nv + ')');
         var cu = Object.keys(cl).filter(function (k) { return k.charAt(0) !== '_'; })
           .map(function (k) { return { k: k, n: ((cl[k] || {}).total || 0) }; })
           .filter(function (o) { return o.n > 0; })
