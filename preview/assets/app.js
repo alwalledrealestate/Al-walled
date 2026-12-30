@@ -187,6 +187,66 @@
 
   /* ---------- unit page: «اطبع الوحدة» (Bayut stage 5) ---------- */
 
+
+  /* ---------- share: native sheet on mobile, menu elsewhere, copy link always ---------- */
+  (function initShare() {
+    var btn = document.getElementById('shareBtn');
+    if (!btn) return;
+    var menu = document.getElementById('shareMenu');
+    var copy = document.getElementById('shareCopy');
+    var url = btn.getAttribute('data-url') || location.href;
+    var text = btn.getAttribute('data-text') || document.title;
+    function toast(msg) {
+      var t = document.createElement('div');
+      t.textContent = msg;
+      t.style.cssText = 'position:fixed;left:50%;bottom:88px;transform:translateX(-50%);background:rgba(24,26,33,.94);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:99999';
+      document.body.appendChild(t);
+      setTimeout(function () { t.remove(); }, 1800);
+    }
+    btn.addEventListener('click', function () {
+      if (navigator.share) {
+        navigator.share({ title: text, text: text, url: url }).catch(function () {});
+        return;
+      }
+      if (menu) menu.hasAttribute('hidden') ? menu.removeAttribute('hidden') : menu.setAttribute('hidden', '');
+    });
+    document.addEventListener('click', function (e) {
+      if (menu && !menu.hasAttribute('hidden') && !menu.contains(e.target) && e.target !== btn) menu.setAttribute('hidden', '');
+    });
+    if (copy) copy.addEventListener('click', function () {
+      var done = function () { toast('تم نسخ اللينك'); if (menu) menu.setAttribute('hidden', ''); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done).catch(function () { window.prompt('انسخ اللينك:', url); });
+      else window.prompt('انسخ اللينك:', url);
+    });
+  })();
+
+  /* ---------- sticky section tabs with scroll-spy ---------- */
+  (function initTabs() {
+    var nav = document.getElementById('unitTabs');
+    if (!nav) return;
+    var links = Array.prototype.slice.call(nav.querySelectorAll('a'));
+    var secs = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+    links.forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        var t = document.querySelector(a.getAttribute('href'));
+        if (!t) return;
+        e.preventDefault();
+        t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        history.replaceState(null, '', a.getAttribute('href'));
+      });
+    });
+    if (!('IntersectionObserver' in window)) return;
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        var i = secs.indexOf(en.target);
+        if (i < 0) return;
+        links.forEach(function (a, k) { a.setAttribute('aria-current', String(k === i)); });
+      });
+    }, { rootMargin: '-70px 0px -60% 0px', threshold: 0 });
+    secs.forEach(function (s) { if (s) io.observe(s); });
+  })();
+
   /* ---------- book a viewing: day + time -> WhatsApp request with the unit number ---------- */
   (function initBooking() {
     var box = document.getElementById('bookBox');
