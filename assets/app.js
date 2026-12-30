@@ -109,6 +109,63 @@
     if (prev) prev.addEventListener('click', function () { show(idx - 1); });
     if (next) next.addEventListener('click', function () { show(idx + 1); });
     show(0);
+
+    /* full-screen viewer: tap the main photo, swipe or use the arrows; Escape closes */
+    var view = null, vimg = null, vcount = null;
+    function vkey(e) {
+      if (!view) return;
+      if (e.key === 'Escape') vclose();
+      else if (e.key === 'ArrowRight') vshow(idx + 1);
+      else if (e.key === 'ArrowLeft') vshow(idx - 1);
+    }
+    function vclose() {
+      if (!view) return;
+      view.remove(); view = null; vimg = vcount = null;
+      if (window.awLock) window.awLock.unlock();
+      document.removeEventListener('keydown', vkey);
+    }
+    function vshow(i) {
+      idx = (i + shots.length) % shots.length;
+      var img = shots[idx].querySelector('img');
+      vimg.src = img.dataset.full || img.src;
+      vimg.alt = img.alt || '';
+      if (vcount) vcount.textContent = (idx + 1) + ' / ' + shots.length;
+      show(idx);
+    }
+    function vopen(i) {
+      if (!shots.length) return;
+      if (!view) {
+        view = document.createElement('div');
+        view.id = 'gview';
+        view.setAttribute('role', 'dialog');
+        view.setAttribute('aria-modal', 'true');
+        view.setAttribute('aria-label', 'صور الوحدة');
+        view.innerHTML = '<button type="button" class="gv-close" aria-label="إغلاق">✕</button>' +
+          '<button type="button" class="gv-nav gv-prev" aria-label="الصورة السابقة">‹</button>' +
+          '<img alt="">' +
+          '<button type="button" class="gv-nav gv-next" aria-label="الصورة التالية">›</button>' +
+          '<span class="gv-count"></span>';
+        document.body.appendChild(view);
+        vimg = view.querySelector('img'); vcount = view.querySelector('.gv-count');
+        view.querySelector('.gv-close').addEventListener('click', vclose);
+        view.querySelector('.gv-prev').addEventListener('click', function () { vshow(idx - 1); });
+        view.querySelector('.gv-next').addEventListener('click', function () { vshow(idx + 1); });
+        view.addEventListener('click', function (e) { if (e.target === view) vclose(); });
+        var tx = null;
+        view.addEventListener('touchstart', function (e) { tx = e.touches[0].clientX; }, { passive: true });
+        view.addEventListener('touchend', function (e) {
+          if (tx == null) return;
+          var dx = e.changedTouches[0].clientX - tx; tx = null;
+          if (Math.abs(dx) < 40) return;
+          vshow(dx > 0 ? idx - 1 : idx + 1);
+        }, { passive: true });
+        document.addEventListener('keydown', vkey);
+        if (window.awLock) window.awLock.lock();
+      }
+      vshow(i);
+    }
+    gmain.style.cursor = 'zoom-in';
+    gmain.addEventListener('click', function () { vopen(idx); });
   })();
 
   /* ---------- per-unit price marker (only when coordinates are confirmed) ---------- */
@@ -143,9 +200,9 @@
   var limit = LIMIT;
   var state = {
     cat: 'all', pmin: null, pmax: null, amin: null, amax: null,
-    beds: 'all', floor: 'all', pay: 'all', status: 'all', q: '', sort: 'new', flag: null
+    beds: 'all', baths: 'all', floor: 'all', pay: 'all', status: 'all', q: '', sort: 'new', flag: null
   };
-  var GROUPS = ['cat', 'beds', 'floor', 'pay', 'status'];
+  var GROUPS = ['cat', 'beds', 'baths', 'floor', 'pay', 'status'];
   var LABELS = {
     cat: { apartment: 'شقق', chalet: 'شاليهات', villa: 'فلل' },
     beds: { '1': 'غرفة', '2': 'غرفتان', '3': '3 غرف', '4': '4 غرف أو أكثر' },
@@ -329,6 +386,10 @@
       var b = num(d.beds);
       if (state.beds === '4' ? !(b != null && b >= 4) : b !== Number(state.beds)) return false;
     }
+    if (state.baths !== 'all') {
+      var ba = num(d.baths);
+      if (state.baths === '3' ? !(ba != null && ba >= 3) : ba !== Number(state.baths)) return false;
+    }
     if (state.floor !== 'all') {
       var f = d.floornum === '' ? 'none' : d.floornum;
       if (String(state.floor) !== String(f)) return false;
@@ -506,7 +567,7 @@
     try { history.pushState({ alwFilter: 1 }, '', location.pathname + location.search + '#units'); } catch (e) { }
   }
   function resetForBack() {
-    state.cat = state.beds = state.floor = state.pay = state.status = 'all';
+    state.cat = state.beds = state.baths = state.floor = state.pay = state.status = 'all';
     state.pmin = state.pmax = state.amin = state.amax = null;
     state.q = '';
     if (el.q) el.q.value = '';
