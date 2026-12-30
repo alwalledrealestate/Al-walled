@@ -167,6 +167,8 @@
     return 'home';
   }
   function kindOf(a) {
+    var h = a.getAttribute('href') || '';
+    if (h.indexOf('tel:') === 0) return 'call';
     var t = (a.textContent || '') + ' ' + (a.getAttribute('aria-label') || '');
     if (/سعر/.test(t)) return 'price';
     if (/مستند|أوراق|ورق/.test(t)) return 'docs';
@@ -178,7 +180,7 @@
   }
   function logClick(a) {
     try { if (localStorage.getItem('aw-owner')) return; } catch (e) {}   /* Ali's own devices never count */
-    var unit = unitOf(a), kind = kindOf(a), dk = 'aw-clk-' + unit;
+    var unit = unitOf(a), kind = kindOf(a), dk = 'aw-clk-' + unit + '-' + kind;
     try {
       var last = +sessionStorage.getItem(dk) || 0;
       if (last && Date.now() - last < 1800000) return;
@@ -196,13 +198,6 @@
     try {
       var ck = 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
       put(PATH + '/clicks/log/' + ck, { t: Date.now(), u: unit, k: kind, v: vid() });
-      fetch(DB_URL + PATH + '/clicks/log.json?shallow=true').then(function (r) { return r.json(); }).then(function (o) {
-        var ks = Object.keys(o || {});
-        if (ks.length <= 1000) return;
-        ks.sort().slice(0, ks.length - 1000).forEach(function (k) {
-          fetch(DB_URL + PATH + '/clicks/log/' + k + '.json', { method: 'DELETE', keepalive: true }).catch(function () {});
-        });
-      }).catch(function () {});
       bump(PATH + '/clicks/_total');
       bump(PATH + '/clicks/_daily/' + qatarDay());
       bump(PATH + '/clicks/' + unit + '/total');
@@ -216,7 +211,9 @@
       var t = ev.target, a = t && t.closest ? t.closest('a[href]') : null;
       if (!a) return;
       var h = a.getAttribute('href') || '';
-      if (h.indexOf('wa.me') === -1 && h.indexOf('api.whatsapp.com') === -1) return;
+      var isWa = h.indexOf('wa.me') > -1 || h.indexOf('api.whatsapp.com') > -1;
+      var isCall = h.indexOf('tel:') === 0;
+      if (!isWa && !isCall) return;
       logClick(a);
     }, true);
   }
@@ -238,7 +235,7 @@
     clickstotal: 'إجمالي الضغطات (ضغطة واحدة لكل وحدة كل نصف ساعة)',
     conv: 'نسبة الضغط للزيارات',
     home: 'الرئيسية',
-    note: 'أرقام تقريبية. بنسجل وقت الزيارة والجهاز والصفحة والدولة، وضغطات أزرار واتساب مربوطة برقم الوحدة (بدون محتوى الرسالة) — بدون أي IP أو بيانات شخصية. زيارات أجهزتك أنت وضغطاتها لا تُحسب.',
+    note: 'أرقام تقريبية. بنسجل وقت الزيارة والجهاز والصفحة والدولة، وضغطات أزرار واتساب والاتصال مربوطة برقم الوحدة (بدون محتوى الرسالة) — بدون أي IP أو بيانات شخصية. زيارات أجهزتك أنت وضغطاتها لا تُحسب. الصفوف الأقدم من 90 يوم بتتشال تلقائيًا.',
     demo: 'وضع تجريبي: قاعدة البيانات لسه مش متوصلة، الأرقام دي على المتصفح ده بس.',
     close: 'إغلاق'
   };
@@ -314,12 +311,21 @@
       if (ctot) {
         h += '<h3 style="margin:16px 0 8px;font-size:15px">' + T.clicks + '</h3>';
         h += card(T.clickstotal, esc(ctot));
-        var pv = {}, pc = {};
-        Object.keys(d.visits || {}).forEach(function (k) { var v = (d.visits[k] || {}).v; if (v) pv[v] = 1; });
-        Object.keys(((d.clicks || {}).log) || {}).forEach(function (k) { var v = (d.clicks.log[k] || {}).v; if (v) pc[v] = 1; });
+        /* conversion over ONE window: the last 7 days, visits and clicks counted the same way */
+        var since = Date.now() - 7 * 86400000, pv = {}, pc = {};
+        Object.keys(d.visits || {}).forEach(function (k) {
+          if (k.indexOf('__') === 0) return;
+          var r = d.visits[k] || {};
+          if (r.v && r.t >= since) pv[r.v] = 1;
+        });
+        Object.keys(((d.clicks || {}).log) || {}).forEach(function (k) {
+          if (k.indexOf('__') === 0) return;
+          var r = d.clicks.log[k] || {};
+          if (r.v && r.t >= since) pc[r.v] = 1;
+        });
         var nv = Object.keys(pv).length, nc = Object.keys(pc).length;
-        if (nv) h += card(T.conv, (Math.round(nc / nv * 1000) / 10) + '% (' + nc + ' / ' + nv + ')');
-        var cu = Object.keys(cl).filter(function (k) { return k.charAt(0) !== '_'; })
+        if (nv) h += card(T.conv, (Math.round(nc / nv * 1000) / 10) + '% (' + nc + ' / ' + nv + ' — آخر 7 أيام)');
+        var cu = Object.keys(cl).filter(function (k) { return k.charAt(0) !== '_' && k.indexOf('__') !== 0; })
           .map(function (k) { return { k: k, n: ((cl[k] || {}).total || 0) }; })
           .filter(function (o) { return o.n > 0; })
           .sort(function (x, y) { return y.n - x.n; }).slice(0, 10);
@@ -328,12 +334,30 @@
       document.getElementById('aw-stats-body').innerHTML = h;
     }
 
+    /* owner-side pruning: rows older than 90 days are removed from the panel, never from a visitor's browser */
+    function pruneOld() {
+      var cutoff = Date.now() - 7776000000, gone = 0;
+      ['/visits', '/clicks/log'].forEach(function (base) {
+        fetch(DB_URL + PATH + base + '.json').then(function (r) { return r.json(); }).then(function (o) {
+          Object.keys(o || {}).forEach(function (k) {
+            var row = o[k] || {};
+            if (typeof row.t === 'number' && row.t < cutoff) {
+              fetch(DB_URL + PATH + base + '/' + k + '.json', { method: 'DELETE', keepalive: true }).catch(function () {});
+              gone++;
+            }
+          });
+          if (gone) setTimeout(pull, 1500);
+        }).catch(function () {});
+      });
+    }
+
     if (DEMO) {
       var d = demo.read();
       d.online = 1;
       draw(d);
       return;
     }
+    pruneOld();
     /* live: poll the REST API once and then every 30s (no SDK needed) */
     function pull() {
       Promise.all([
