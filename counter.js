@@ -63,6 +63,40 @@
     demo.write(d);
   }
 
+
+  function pageLabel() {
+    var p = location.pathname.replace(/\/+$/, '');
+    if (/\/unit-\d+$/.test(p)) return p.split('/').pop();
+    if (/\/preview$/.test(p) || p === '') return 'home';
+    return p.split('/').pop() || 'home';
+  }
+  /* country only — the IP is never stored or sent anywhere by us; the lookup
+     service answers with a country name and we keep that string alone */
+  function logVisit(country) {
+    try {
+      var key = 'v' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
+      put(PATH + '/visits/' + key, { t: Date.now(), d: device(), p: pageLabel(), c: country || 'غير معروف' });
+      fetch(DB_URL + PATH + '/visits.json?shallow=true').then(function (r) { return r.json(); }).then(function (o) {
+        var ks = Object.keys(o || {});
+        if (ks.length <= 500) return;
+        ks.sort().slice(0, ks.length - 500).forEach(function (k) {
+          fetch(DB_URL + PATH + '/visits/' + k + '.json', { method: 'DELETE', keepalive: true }).catch(function () {});
+        });
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  function countryThenLog() {
+    var done = false;
+    var go = function (c) { if (done) return; done = true; logVisit(c); };
+    try {
+      var ctl = window.AbortController ? new AbortController() : null;
+      var to = setTimeout(function () { if (ctl) ctl.abort(); go('غير معروف'); }, 3500);
+      fetch('https://ipapi.co/json/', ctl ? { signal: ctl.signal } : {}).then(function (r) { return r.json(); }).then(function (d) {
+        clearTimeout(to); go((d && (d.country_name || d.country)) || 'غير معروف');
+      }).catch(function () { clearTimeout(to); go('غير معروف'); });
+    } catch (e) { go('غير معروف'); }
+  }
+
   function track() {
     try { if (localStorage.getItem('aw-owner')) return; } catch (e) {}
     if (navigator.webdriver) return;             /* never count automated browsers */
@@ -77,6 +111,7 @@
       put(PATH + '/last', { '.sv': 'timestamp' });
       bump(PATH + '/breakdown/device/' + device());
       bump(PATH + '/breakdown/mode/' + mode());
+      countryThenLog();
       var id = 'v' + Date.now().toString(36), a = new Uint8Array(12);
       if ((window.crypto || {}).getRandomValues) { crypto.getRandomValues(a); for (var i = 0; i < a.length; i++) id += ('0' + (a[i] % 36).toString(36)).slice(-1); }
       var pulse = function () {
@@ -103,7 +138,9 @@
     mode: 'طريقة الفتح',
     android: 'أندرويد', ios: 'آيفون / آيباد', desktop: 'كمبيوتر', other: 'أخرى',
     app: 'تطبيق مثبّت', browser: 'متصفح',
-    note: 'أرقام تقريبية، بدون أي بيانات شخصية. زياراتك أنت لا تُحسب.',
+    recent: 'أحدث الزيارات',
+    countries: 'الدول',
+    note: 'أرقام تقريبية. بنسجل وقت الزيارة والجهاز والصفحة والدولة — بدون أي IP أو بيانات شخصية. زياراتك أنت لا تُحسب.',
     demo: 'وضع تجريبي: قاعدة البيانات لسه مش متوصلة، الأرقام دي على المتصفح ده بس.',
     close: 'إغلاق'
   };
@@ -160,6 +197,20 @@
         h += '<h3 style="margin:16px 0 8px;font-size:15px">' + g[1] + '</h3>';
         h += ks.sort(function (x, y) { return o[y] - o[x]; }).map(function (k) { return card(esc(T[k] || k), esc(o[k])); }).join('');
       });
+      var vs = d.visits || {};
+      var vk = Object.keys(vs).sort().reverse();
+      if (vk.length) {
+        var cc = {};
+        vk.forEach(function (k) { var c = (vs[k] || {}).c || 'غير معروف'; cc[c] = (cc[c] || 0) + 1; });
+        h += '<h3 style="margin:16px 0 8px;font-size:15px">' + T.countries + '</h3>';
+        h += Object.keys(cc).sort(function (x, y) { return cc[y] - cc[x]; }).map(function (c) { return card(esc(c), esc(cc[c])); }).join('');
+        h += '<h3 style="margin:16px 0 8px;font-size:15px">' + T.recent + '</h3>';
+        h += vk.slice(0, 20).map(function (k) {
+          var v = vs[k] || {};
+          var when = v.t ? new Date(v.t).toLocaleString(loc, { timeZone: 'Asia/Qatar', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true }) : '-';
+          return card('<bdi dir="ltr">' + when + '</bdi> · ' + esc(T[v.d] || v.d || '') + ' · ' + esc(v.p || '') , esc(v.c || 'غير معروف'));
+        }).join('');
+      }
       document.getElementById('aw-stats-body').innerHTML = h;
     }
 
@@ -176,11 +227,12 @@
         fetch(DB_URL + PATH + '/daily.json').then(function (r) { return r.json(); }).catch(function () { return null; }),
         fetch(DB_URL + PATH + '/last.json').then(function (r) { return r.json(); }).catch(function () { return null; }),
         fetch(DB_URL + PATH + '/breakdown.json').then(function (r) { return r.json(); }).catch(function () { return null; }),
-        fetch(DB_URL + PATH + '/online.json').then(function (r) { return r.json(); }).catch(function () { return null; })
+        fetch(DB_URL + PATH + '/online.json').then(function (r) { return r.json(); }).catch(function () { return null; }),
+        fetch(DB_URL + PATH + '/visits.json').then(function (r) { return r.json(); }).catch(function () { return null; })
       ]).then(function (v) {
         var online = 0, now = Date.now(), o = v[4] || {};
         for (var k in o) { if (typeof o[k] === 'number' && o[k] > now - 300000) online++; else if (o[k] === true) online++; }
-        draw({ total: v[0], daily: v[1] || {}, last: v[2], breakdown: v[3] || {}, online: online });
+        draw({ total: v[0], daily: v[1] || {}, last: v[2], breakdown: v[3] || {}, online: online, visits: v[5] || {} });
       });
     }
     pull();
