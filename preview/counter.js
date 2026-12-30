@@ -6,8 +6,8 @@
    Set DB_URL + PATH when the database is ready. While DB_URL is null the counter runs in
    demo mode: numbers stay in this browser only and the panel says so. */
 (function () {
-  var DB_URL = null;                       /* e.g. 'https://alwaleed-site-default-rtdb.firebaseio.com' */
-  var PATH = '/stats';                     /* subtree inside that database */
+  var DB_URL = 'https://al-waleed-site-default-rtdb.firebaseio.com';
+  var PATH = '/stats/preview';                  /* preview counts kept separate from live totals */
   var OWNER_KEY = 'aw-waleed-2026';        /* opens the stats panel: ?stats=aw-waleed-2026 */
   var DEMO = !DB_URL;
 

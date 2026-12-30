@@ -1,0 +1,197 @@
+/* Al-Waleed site — visitor counter.
+   Records only; nothing is shown to visitors. Stats open for the owner with ?stats=<key> once,
+   then a small button appears on that device.
+
+   Backend: Firebase Realtime Database over plain REST (no SDK for visitors).
+   Set DB_URL + PATH when the database is ready. While DB_URL is null the counter runs in
+   demo mode: numbers stay in this browser only and the panel says so. */
+(function () {
+  var DB_URL = 'https://al-waleed-site-default-rtdb.firebaseio.com';
+  var PATH = '/stats';
+  var OWNER_KEY = 'aw-waleed-2026';        /* opens the stats panel: ?stats=aw-waleed-2026 */
+  var DEMO = !DB_URL;
+
+  var qs = new URLSearchParams(location.search);
+  var sk = qs.get('stats');
+
+  function device() {
+    var u = navigator.userAgent || '';
+    if (/Android/i.test(u)) return 'android';
+    if (/iPhone|iPad|iPod/i.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1)) return 'ios';
+    if (/Windows|Macintosh|Linux|CrOS/i.test(u)) return 'desktop';
+    return 'other';
+  }
+  function mode() {
+    return ((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true) ? 'app' : 'browser';
+  }
+  function qatarDay() {
+    return new Date(Date.now() + 10800000).toISOString().slice(0, 10);
+  }
+
+  /* ---------- demo store (browser only) ---------- */
+  var demo = {
+    read: function () { try { return JSON.parse(localStorage.getItem('aw-demo') || '{}'); } catch (e) { return {}; } },
+    write: function (v) { try { localStorage.setItem('aw-demo', JSON.stringify(v)); } catch (e) {} }
+  };
+
+  /* ---------- backend ---------- */
+  function put(path, val) {
+    return fetch(DB_URL + path + '.json', { method: 'PUT', body: JSON.stringify(val) });
+  }
+  function bump(path, tries) {
+    return fetch(DB_URL + path + '.json', { headers: { 'X-Firebase-ETag': 'true' } }).then(function (r) {
+      var et = r.headers.get('ETag');
+      return r.json().then(function (v) {
+        return fetch(DB_URL + path + '.json', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', 'If-Match': et || '"-"' },
+          body: JSON.stringify((typeof v === 'number' ? v : 0) + 1)
+        }).then(function (r2) { if (r2.status === 412 && (tries || 0) < 2) return bump(path, (tries || 0) + 1); });
+      });
+    });
+  }
+
+  function countDemo() {
+    var d = demo.read();
+    d.total = (d.total || 0) + 1;
+    d.daily = d.daily || {}; d.daily[qatarDay()] = (d.daily[qatarDay()] || 0) + 1;
+    d.breakdown = d.breakdown || {}; d.breakdown.device = d.breakdown.device || {};
+    d.breakdown.device[device()] = (d.breakdown.device[device()] || 0) + 1;
+    d.breakdown.mode = d.breakdown.mode || {};
+    d.breakdown.mode[mode()] = (d.breakdown.mode[mode()] || 0) + 1;
+    d.last = Date.now();
+    demo.write(d);
+  }
+
+  function track() {
+    try { if (localStorage.getItem('aw-owner')) return; } catch (e) {}
+    if (navigator.webdriver) return;             /* never count automated browsers */
+    var seen = false;
+    try { seen = sessionStorage.getItem('aw-cnt') === '1'; } catch (e) {}
+    if (seen) return;
+    try { sessionStorage.setItem('aw-cnt', '1'); } catch (e) {}
+    if (DEMO) { countDemo(); return; }
+    try {
+      bump(PATH + '/total');
+      bump(PATH + '/daily/' + qatarDay());
+      put(PATH + '/last', { '.sv': 'timestamp' });
+      bump(PATH + '/breakdown/device/' + device());
+      bump(PATH + '/breakdown/mode/' + mode());
+      var id = 'v' + Date.now().toString(36), a = new Uint8Array(12);
+      if ((window.crypto || {}).getRandomValues) { crypto.getRandomValues(a); for (var i = 0; i < a.length; i++) id += ('0' + (a[i] % 36).toString(36)).slice(-1); }
+      var pulse = function () {
+        fetch(DB_URL + PATH + '/online/' + id + '.json', { method: 'PUT', body: '{".sv":"timestamp"}' }).then(function (r) {
+          if (r.status === 401 || r.status === 412) fetch(DB_URL + PATH + '/online/' + id + '.json', { method: 'PUT', body: 'true' }).catch(function () {});
+        }).catch(function () {});
+      };
+      pulse();
+      var t = setInterval(pulse, 60000);
+      window.addEventListener('pagehide', function () {
+        try { clearInterval(t); fetch(DB_URL + PATH + '/online/' + id + '.json', { method: 'DELETE', keepalive: true }); } catch (e) {}
+      });
+    } catch (e) {}
+  }
+
+  /* ---------- owner panel ---------- */
+  var T = {
+    t: 'إحصائيات الموقع',
+    total: 'إجمالي الزيارات (مرة لكل جلسة)',
+    live: 'متصل الآن',
+    lastv: 'آخر زيارة',
+    perday: 'الزيارات لكل يوم (بتوقيت قطر)',
+    dev: 'الجهاز',
+    mode: 'طريقة الفتح',
+    android: 'أندرويد', ios: 'آيفون / آيباد', desktop: 'كمبيوتر', other: 'أخرى',
+    app: 'تطبيق مثبّت', browser: 'متصفح',
+    note: 'أرقام تقريبية، بدون أي بيانات شخصية. زياراتك أنت لا تُحسب.',
+    demo: 'وضع تجريبي: قاعدة البيانات لسه مش متوصلة، الأرقام دي على المتصفح ده بس.',
+    close: 'إغلاق'
+  };
+
+  function esc(v) { return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function card(a, b) {
+    return '<div style="background:#fff;border-radius:12px;padding:12px 14px;margin:0 0 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);display:flex;justify-content:space-between;gap:10px"><span>' + a + '</span><b>' + b + '</b></div>';
+  }
+
+  function panel() {
+    try { localStorage.setItem('aw-owner', sk); } catch (e) {}
+    var el = document.createElement('div');
+    el.id = 'aw-stats';
+    el.setAttribute('dir', 'rtl');
+    el.style.cssText = 'position:fixed;inset:0;z-index:99999;overflow:auto;background:#f5f7fa;color:#1a2433;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;padding:16px';
+    el.innerHTML = '<div style="max-width:560px;margin:0 auto">' +
+      '<h2 style="margin:4px 0 14px">' + T.t + '</h2>' +
+      (DEMO ? '<div style="background:#fff4e5;border:1px solid #f0c68a;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px">' + T.demo + '</div>' : '') +
+      '<div id="aw-stats-body">…</div>' +
+      '<p style="font-size:13px;opacity:.65;margin:12px 0 0">' + T.note + '</p>' +
+      '<a href="' + location.pathname + '" style="display:inline-block;margin-top:12px;padding:10px 18px;border-radius:10px;background:#1f5c46;color:#fff;text-decoration:none">' + T.close + '</a>' +
+      '</div>';
+    document.body.appendChild(el);
+
+    function draw(d) {
+      var loc = 'ar-QA-u-nu-latn';
+      var h = card(T.total, esc(d.total == null ? 0 : d.total));
+      h += card(T.live, esc(d.online == null ? 0 : d.online));
+      h += card(T.lastv, d.last ? new Date(d.last).toLocaleString(loc, { timeZone: 'Asia/Qatar', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }) : '-');
+      var dk = Object.keys(d.daily || {}).sort().reverse().slice(0, 14);
+      if (dk.length) {
+        h += '<h3 style="margin:16px 0 8px;font-size:15px">' + T.perday + '</h3>';
+        h += dk.map(function (k) {
+          var p = k.split('-'), dd = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2]));
+          return card('<bdi dir="ltr">' + dd.toLocaleDateString(loc, { timeZone: 'UTC', weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }) + '</bdi>', d.daily[k]);
+        }).join('');
+      }
+      [['device', T.dev], ['mode', T.mode]].forEach(function (g) {
+        var o = (d.breakdown || {})[g[0]] || {}, ks = Object.keys(o);
+        if (!ks.length) return;
+        h += '<h3 style="margin:16px 0 8px;font-size:15px">' + g[1] + '</h3>';
+        h += ks.sort(function (x, y) { return o[y] - o[x]; }).map(function (k) { return card(esc(T[k] || k), esc(o[k])); }).join('');
+      });
+      document.getElementById('aw-stats-body').innerHTML = h;
+    }
+
+    if (DEMO) {
+      var d = demo.read();
+      d.online = 1;
+      draw(d);
+      return;
+    }
+    /* live: poll the REST API once and then every 30s (no SDK needed) */
+    function pull() {
+      Promise.all([
+        fetch(DB_URL + PATH + '/total.json').then(function (r) { return r.json(); }).catch(function () { return null; }),
+        fetch(DB_URL + PATH + '/daily.json').then(function (r) { return r.json(); }).catch(function () { return null; }),
+        fetch(DB_URL + PATH + '/last.json').then(function (r) { return r.json(); }).catch(function () { return null; }),
+        fetch(DB_URL + PATH + '/breakdown.json').then(function (r) { return r.json(); }).catch(function () { return null; }),
+        fetch(DB_URL + PATH + '/online.json').then(function (r) { return r.json(); }).catch(function () { return null; })
+      ]).then(function (v) {
+        var online = 0, now = Date.now(), o = v[4] || {};
+        for (var k in o) { if (typeof o[k] === 'number' && o[k] > now - 300000) online++; else if (o[k] === true) online++; }
+        draw({ total: v[0], daily: v[1] || {}, last: v[2], breakdown: v[3] || {}, online: online });
+      });
+    }
+    pull();
+    setInterval(pull, 30000);
+  }
+
+  function ownerBtn() {
+    var k = '';
+    try { k = localStorage.getItem('aw-owner') || ''; } catch (e) {}
+    if (!k || sk) return;
+    var a = document.createElement('a');
+    a.href = location.pathname + '?stats=' + encodeURIComponent(k);
+    a.setAttribute('aria-label', 'إحصائيات');
+    a.textContent = '📊';
+    a.style.cssText = 'position:fixed;inset-inline-start:8px;bottom:calc(6px + env(safe-area-inset-bottom));width:36px;height:36px;border-radius:50%;background:#1f5c46;color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:16px;opacity:.75;z-index:9999';
+    document.body.appendChild(a);
+  }
+
+  function init() {
+    if (sk === OWNER_KEY) { panel(); return; }
+    /* ?nocount=1 marks this device as "not a visitor" (Ali's phones, agent checks) */
+    if (qs.get('nocount') === '1') { try { localStorage.setItem('aw-owner', 'nocount'); } catch (e) {} }
+    track();
+    ownerBtn();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
