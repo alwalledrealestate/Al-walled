@@ -237,14 +237,12 @@
     cat: 'all', pmin: null, pmax: null, amin: null, amax: null,
     beds: 'all', baths: 'all', floor: 'all', pay: 'all', status: 'all', q: '', sort: 'new', flag: null
   };
-  var GROUPS = ['cat', 'beds', 'baths', 'finish', 'docs', 'floor', 'pay', 'status'];
+  var GROUPS = ['cat', 'beds', 'baths', 'floor', 'pay', 'status'];
   var LABELS = {
     cat: { apartment: 'شقق', chalet: 'شاليهات', villa: 'فلل' },
     beds: { '1': 'غرفة', '2': 'غرفتان', '3': '3 غرف', '4': '4 غرف أو أكثر' },
     pay: { cash: 'كاش فقط', inst: 'يوجد تقسيط' },
-    status: { available: 'متاحة', sold: 'تم البيع', unconfirmed: 'التوافر قيد التأكيد' },
-    finish: { super: 'سوبر لوكس', shell: 'تحت التشطيب' },
-    docs: { yes: 'بمستندات موثقة' }
+    status: { available: 'متاحة', sold: 'تم البيع', unconfirmed: 'التوافر قيد التأكيد' }
   };
 
   var el = {
@@ -427,8 +425,6 @@
       var ba = num(d.baths);
       if (state.baths === '3' ? !(ba != null && ba >= 3) : ba !== Number(state.baths)) return false;
     }
-    if (state.finish !== 'all' && (d.finish || '') !== state.finish) return false;
-    if (state.docs === 'yes' && !(d.papers || '').trim()) return false;
     if (state.floor !== 'all') {
       var f = d.floornum === '' ? 'none' : d.floornum;
       if (String(state.floor) !== String(f)) return false;
