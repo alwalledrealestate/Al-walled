@@ -186,6 +186,41 @@
 
 
   /* ---------- unit page: «اطبع الوحدة» (Bayut stage 5) ---------- */
+
+  /* ---------- book a viewing: day + time -> WhatsApp request with the unit number ---------- */
+  (function initBooking() {
+    var box = document.getElementById('bookBox');
+    if (!box) return;
+    var unit = box.getAttribute('data-unit');
+    var openBtn = document.getElementById('bookOpen');
+    var panel = document.getElementById('bookPanel');
+    var dateEl = document.getElementById('bookDate');
+    var timeEl = document.getElementById('bookTime');
+    var send = document.getElementById('bookSend');
+    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    var today = new Date();
+    var iso = today.getFullYear() + '-' + pad(today.getMonth() + 1) + '-' + pad(today.getDate());
+    if (dateEl) { dateEl.min = iso; if (!dateEl.value) dateEl.value = iso; }
+    function sync() {
+      if (!dateEl || !timeEl || !send) return;
+      var d = dateEl.value, t = timeEl.value;
+      if (!d || !t) { send.setAttribute('href', '#'); return; }
+      var msg = 'السلام عليكم، عايز أحجز معاينة الوحدة ' + unit + ' يوم ' + d + ' الساعة ' + t + '.';
+      send.setAttribute('href', 'https://wa.me/201068914209?text=' + encodeURIComponent(msg));
+    }
+    if (openBtn && panel) {
+      openBtn.addEventListener('click', function () {
+        var hidden = panel.hasAttribute('hidden');
+        if (hidden) panel.removeAttribute('hidden'); else panel.setAttribute('hidden', '');
+        openBtn.setAttribute('aria-expanded', String(hidden));
+        if (hidden) sync();
+      });
+    }
+    if (dateEl) dateEl.addEventListener('change', sync);
+    if (timeEl) timeEl.addEventListener('change', sync);
+    sync();
+  })();
+
   (function initPrint() {
     var btns = $$('[data-print]');
     btns.forEach(function (b) { b.addEventListener('click', function () { window.print(); }); });
