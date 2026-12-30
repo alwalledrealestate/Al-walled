@@ -7,7 +7,7 @@
    demo mode: numbers stay in this browser only and the panel says so. */
 (function () {
   var DB_URL = 'https://al-waleed-site-default-rtdb.firebaseio.com';
-  var PATH = '/stats/preview';                  /* preview counts kept separate from live totals */
+  var PATH = '/stats/preview';
   var OWNER_KEY = 'aw-waleed-2026';        /* opens the stats panel: ?stats=aw-waleed-2026 */
   var DEMO = !DB_URL;
 
@@ -26,6 +26,22 @@
   }
   function qatarDay() {
     return new Date(Date.now() + 10800000).toISOString().slice(0, 10);
+  }
+
+  /* ---------- bot filter (counter v4) ----------
+     Counts humans only: crawlers, previewers and headless browsers are dropped
+     before anything is written, so the numbers Ali reads are people. */
+  var BOT_RE = /bot|crawl|spider|slurp|archiver|scrap|fetch|monitor|pingdom|uptime|gtmetrix|lighthouse|pagespeed|headless|phantom|puppeteer|playwright|selenium|webdriver|python-requests|python-urllib|curl\/|wget|axios|node-fetch|go-http-client|okhttp|java\/|libwww|httpclient|facebookexternalhit|embedly|telegram|slackbot|discord|twitterbot|linkedinbot|pinterest|applebot|yandex|baidu|sogou|exabot|semrush|ahrefs|mj12|dotbot|petalbot|gptbot|chatgpt|claude|ccbot|perplexity|bytespider|amazonbot|bingbot|googlebot|adsbot|mediapartners|ia_archiver/i;
+  function isBot() {
+    try { if (navigator.webdriver) return true; } catch (e) { return true; }
+    var u = navigator.userAgent || '';
+    if (!u) return true;                                   /* no UA at all: not a browser */
+    if (BOT_RE.test(u)) return true;
+    if (/HeadlessChrome/i.test(u)) return true;
+    /* WhatsApp / Instagram / Facebook link-preview fetchers carry no Mozilla token;
+       their in-app browsers do, and those are real buyers, so they still count. */
+    if (/whatsapp|instagram|fbav|fban|fb_iab/i.test(u) && !/Mozilla\//i.test(u)) return true;
+    return false;
   }
 
   /* ---------- demo store (browser only) ---------- */
@@ -99,7 +115,7 @@
 
   function track() {
     try { if (localStorage.getItem('aw-owner')) return; } catch (e) {}
-    if (navigator.webdriver) return;             /* never count automated browsers */
+    if (isBot()) return;                          /* never count bots or automated browsers */
     var seen = false;
     try { seen = sessionStorage.getItem('aw-cnt') === '1'; } catch (e) {}
     if (seen) return;
@@ -127,6 +143,64 @@
     } catch (e) {}
   }
 
+  /* ---------- WhatsApp click tracking (counter v4) ----------
+     Every tap on a WhatsApp link is counted against the unit it belongs to.
+     Repeat taps on the same unit within 30 minutes count once, so one keen
+     visitor does not look like five buyers. */
+  function unitOf(a) {
+    var p = pageLabel();
+    if (/^unit-\d+$/.test(p)) return p;
+    var c = a.closest ? a.closest('[data-id]') : null;
+    var id = c && c.getAttribute('data-id');
+    if (id && /^\d+$/.test(id)) return 'unit-' + ('0' + id).slice(-2);
+    return 'home';
+  }
+  function kindOf(a) {
+    var t = (a.textContent || '') + ' ' + (a.getAttribute('aria-label') || '');
+    if (/سعر/.test(t)) return 'price';
+    if (/مستند|أوراق|ورق/.test(t)) return 'docs';
+    if (/تقسيط|تقسيم|قسط/.test(t)) return 'inst';
+    if (/مساح/.test(t)) return 'area';
+    if (/تفاصيل/.test(t)) return 'ask';
+    if (/معاين|زيارة/.test(t)) return 'visit';
+    return 'main';
+  }
+  function logClick(a) {
+    try { if (localStorage.getItem('aw-owner')) return; } catch (e) {}   /* Ali's own devices never count */
+    var unit = unitOf(a), kind = kindOf(a), dk = 'aw-clk-' + unit;
+    try {
+      var last = +sessionStorage.getItem(dk) || 0;
+      if (last && Date.now() - last < 1800000) return;
+      sessionStorage.setItem(dk, String(Date.now()));
+    } catch (e) {}
+    if (DEMO) {
+      var d = demo.read();
+      d.clicks = d.clicks || {};
+      d.clicks._total = (d.clicks._total || 0) + 1;
+      d.clicks[unit] = d.clicks[unit] || {};
+      d.clicks[unit].total = (d.clicks[unit].total || 0) + 1;
+      demo.write(d);
+      return;
+    }
+    try {
+      bump(PATH + '/clicks/_total');
+      bump(PATH + '/clicks/_daily/' + qatarDay());
+      bump(PATH + '/clicks/' + unit + '/total');
+      bump(PATH + '/clicks/' + unit + '/daily/' + qatarDay());
+      bump(PATH + '/clicks/' + unit + '/k/' + kind);
+    } catch (e) {}
+  }
+  function clickTracking() {
+    if (!document.addEventListener) return;
+    document.addEventListener('click', function (ev) {
+      var t = ev.target, a = t && t.closest ? t.closest('a[href]') : null;
+      if (!a) return;
+      var h = a.getAttribute('href') || '';
+      if (h.indexOf('wa.me') === -1 && h.indexOf('api.whatsapp.com') === -1) return;
+      logClick(a);
+    }, true);
+  }
+
   /* ---------- owner panel ---------- */
   var T = {
     t: 'إحصائيات الموقع',
@@ -140,6 +214,10 @@
     app: 'تطبيق مثبّت', browser: 'متصفح',
     recent: 'أحدث الزيارات',
     countries: 'الدول',
+    clicks: 'ضغطات واتساب',
+    clickstotal: 'إجمالي الضغطات (ضغطة واحدة لكل وحدة كل نصف ساعة)',
+    conv: 'نسبة الضغط للزيارات',
+    home: 'الرئيسية',
     note: 'أرقام تقريبية. بنسجل وقت الزيارة والجهاز والصفحة والدولة — بدون أي IP أو بيانات شخصية. زياراتك أنت لا تُحسب.',
     demo: 'وضع تجريبي: قاعدة البيانات لسه مش متوصلة، الأرقام دي على المتصفح ده بس.',
     close: 'إغلاق'
@@ -211,6 +289,18 @@
           return card('<bdi dir="ltr">' + when + '</bdi> · ' + esc(T[v.d] || v.d || '') + ' · ' + esc(v.p || '') , esc(v.c || 'غير معروف'));
         }).join('');
       }
+      var cl = d.clicks || {};
+      var ctot = cl._total || 0;
+      if (ctot) {
+        h += '<h3 style="margin:16px 0 8px;font-size:15px">' + T.clicks + '</h3>';
+        h += card(T.clickstotal, esc(ctot));
+        if (d.total) h += card(T.conv, (Math.round(ctot / d.total * 1000) / 10) + '%');
+        var cu = Object.keys(cl).filter(function (k) { return k.charAt(0) !== '_'; })
+          .map(function (k) { return { k: k, n: ((cl[k] || {}).total || 0) }; })
+          .filter(function (o) { return o.n > 0; })
+          .sort(function (x, y) { return y.n - x.n; }).slice(0, 10);
+        h += cu.map(function (o) { return card(esc(T[o.k] || o.k), esc(o.n)); }).join('');
+      }
       document.getElementById('aw-stats-body').innerHTML = h;
     }
 
@@ -228,11 +318,12 @@
         fetch(DB_URL + PATH + '/last.json').then(function (r) { return r.json(); }).catch(function () { return null; }),
         fetch(DB_URL + PATH + '/breakdown.json').then(function (r) { return r.json(); }).catch(function () { return null; }),
         fetch(DB_URL + PATH + '/online.json').then(function (r) { return r.json(); }).catch(function () { return null; }),
-        fetch(DB_URL + PATH + '/visits.json').then(function (r) { return r.json(); }).catch(function () { return null; })
+        fetch(DB_URL + PATH + '/visits.json').then(function (r) { return r.json(); }).catch(function () { return null; }),
+        fetch(DB_URL + PATH + '/clicks.json').then(function (r) { return r.json(); }).catch(function () { return null; })
       ]).then(function (v) {
         var online = 0, now = Date.now(), o = v[4] || {};
         for (var k in o) { if (typeof o[k] === 'number' && o[k] > now - 300000) online++; else if (o[k] === true) online++; }
-        draw({ total: v[0], daily: v[1] || {}, last: v[2], breakdown: v[3] || {}, online: online, visits: v[5] || {} });
+        draw({ total: v[0], daily: v[1] || {}, last: v[2], breakdown: v[3] || {}, online: online, visits: v[5] || {}, clicks: v[6] || {} });
       });
     }
     pull();
@@ -255,6 +346,7 @@
     if (sk === OWNER_KEY) { panel(); return; }
     /* ?nocount=1 marks this device as "not a visitor" (Ali's phones, agent checks) */
     if (qs.get('nocount') === '1') { try { localStorage.setItem('aw-owner', 'nocount'); } catch (e) {} }
+    clickTracking();
     track();
     ownerBtn();
   }
