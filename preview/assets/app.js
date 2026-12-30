@@ -33,6 +33,31 @@
   })();
   window.awLock = awLock;
 
+  /* Overscroll past the end of a scrollable overlay dismisses it:
+     pulling up past the last line (touch) or scrolling on past it (wheel) closes it. */
+  function awOverscrollClose(el, close, opts) {
+    if (!el) return;
+    var o = opts || {}, touchNeed = o.touch || 80, wheelNeed = o.wheel || 240;
+    var acc = 0, y = null;
+    function atEnd() { return el.scrollHeight - el.scrollTop - el.clientHeight <= 2; }
+    el.addEventListener('touchstart', function (e) { y = e.touches[0].clientY; acc = 0; }, { passive: true });
+    el.addEventListener('touchend', function () { y = null; acc = 0; }, { passive: true });
+    el.addEventListener('touchmove', function (e) {
+      if (y == null) return;
+      var dy = y - e.touches[0].clientY;
+      y = e.touches[0].clientY;
+      if (dy <= 0 || !atEnd()) { acc = 0; return; }
+      acc += dy;
+      if (acc >= touchNeed) { acc = 0; close(); }
+    }, { passive: true });
+    el.addEventListener('wheel', function (e) {
+      if (e.deltaY <= 0 || !atEnd()) { acc = 0; return; }
+      acc += e.deltaY;
+      if (acc >= wheelNeed) { acc = 0; close(); }
+    }, { passive: true });
+  }
+  window.awOverscrollClose = awOverscrollClose;
+
   /* ---------- mobile nav ---------- */
   var navToggle = $('#navToggle'), nav = $('#nav');
   if (navToggle && nav) {
@@ -50,6 +75,7 @@
     nav.addEventListener('click', function (e) {
       if (e.target.tagName === 'A') closeNav();
     });
+    awOverscrollClose(nav, closeNav, { touch: 70, wheel: 200 });
     /* close on scroll (any direction, any distance) */
     window.addEventListener('scroll', closeNav, { passive: true });
     document.addEventListener('scroll', closeNav, { passive: true, capture: true });
@@ -656,6 +682,7 @@
       modal.hidden = true;
       awLock.unlock();
     }
+    awOverscrollClose(modal, close, { touch: 80, wheel: 240 });
     document.getElementById('cmpOpen').addEventListener('click', open);
     document.getElementById('cmpClear').addEventListener('click', function () { picked = []; sync(); });
     $$('[data-cmp-close]').forEach(function (b) { b.addEventListener('click', close); });
@@ -669,6 +696,7 @@
   var sheet = $('#filterSheet');
   function openSheet() { if (sheet) { sheet.classList.add('open'); awLock.lock(); } }
   function closeSheet() { if (!sheet || !sheet.classList.contains('open')) return; sheet.classList.remove('open'); awLock.unlock(); }
+  awOverscrollClose(sheet, closeSheet, { touch: 80, wheel: 240 });
   var fb = $('#filterBtn'); if (fb) fb.addEventListener('click', openSheet);
   $$('[data-close-sheet]').forEach(function (b) { b.addEventListener('click', closeSheet); });
   var apply = $('#applyFilters');

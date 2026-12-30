@@ -124,12 +124,22 @@
       (DEMO ? '<div style="background:#fff4e5;border:1px solid #f0c68a;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px">' + T.demo + '</div>' : '') +
       '<div id="aw-stats-body">…</div>' +
       '<p style="font-size:13px;opacity:.65;margin:12px 0 0">' + T.note + '</p>' +
+      '<p style="font-size:12px;opacity:.5;margin:6px 0 0">اسحب لتحت بعد آخر سطر للإغلاق</p>' +
       '<a href="' + location.pathname + '" style="display:inline-block;margin-top:12px;padding:10px 18px;border-radius:10px;background:#1f5c46;color:#fff;text-decoration:none">' + T.close + '</a>' +
       '</div>';
     document.body.appendChild(el);
     if (window.awLock) window.awLock.lock(); else document.body.style.overflow = 'hidden';
+    var timer = null;
+    function dismiss() {
+      if (!el.parentNode) return;
+      el.parentNode.removeChild(el);
+      if (timer) clearInterval(timer);
+      if (window.awLock) window.awLock.unlock(); else document.body.style.overflow = '';
+      try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+    }
     var closeA = el.querySelector('a[href]');
     if (closeA) closeA.addEventListener('click', function () { if (window.awLock) window.awLock.unlock(); });
+    if (window.awOverscrollClose) window.awOverscrollClose(el, dismiss, { touch: 70, wheel: 200 });
 
     function draw(d) {
       var loc = 'ar-QA-u-nu-latn';
@@ -174,7 +184,7 @@
       });
     }
     pull();
-    setInterval(pull, 30000);
+    timer = setInterval(pull, 30000);
   }
 
   function ownerBtn() {
