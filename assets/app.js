@@ -196,6 +196,10 @@
     var copy = document.getElementById('shareCopy');
     var url = btn.getAttribute('data-url') || location.href;
     var text = btn.getAttribute('data-text') || document.title;
+    var nativeFailed = false;
+    function close() { if (menu) menu.setAttribute('hidden', ''); }
+    function open() { if (menu) menu.removeAttribute('hidden'); }
+    function isOpen() { return !!menu && !menu.hasAttribute('hidden'); }
     function toast(msg) {
       var t = document.createElement('div');
       t.textContent = msg;
@@ -203,18 +207,37 @@
       document.body.appendChild(t);
       setTimeout(function () { t.remove(); }, 1800);
     }
-    btn.addEventListener('click', function () {
-      if (navigator.share) {
-        navigator.share({ title: text, text: text, url: url }).catch(function () {});
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (navigator.share && !nativeFailed) {
+        navigator.share({ title: text, text: text, url: url }).catch(function (err) {
+          if (err && (err.name === 'AbortError' || err.name === 'NotAllowedError')) return;
+          nativeFailed = true; open();
+        });
         return;
       }
-      if (menu) menu.hasAttribute('hidden') ? menu.removeAttribute('hidden') : menu.setAttribute('hidden', '');
+      isOpen() ? close() : open();
     });
-    document.addEventListener('click', function (e) {
-      if (menu && !menu.hasAttribute('hidden') && !menu.contains(e.target) && e.target !== btn) menu.setAttribute('hidden', '');
+    /* outside tap closes the menu even when another handler stops propagation */
+    ['pointerdown', 'touchstart', 'mousedown'].forEach(function (ev) {
+      document.addEventListener(ev, function (e) {
+        if (!isOpen()) return;
+        if ((menu && menu.contains(e.target)) || btn.contains(e.target)) return;
+        close();
+      }, true);
     });
+    /* choosing any option closes it (before the link navigates) */
+    if (menu) menu.addEventListener('click', function (e) {
+      var t = e.target.closest ? e.target.closest('a,button') : null;
+      if (t) setTimeout(close, 0);
+    });
+    window.addEventListener('scroll', function () { if (isOpen()) close(); }, { passive: true });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+    window.addEventListener('popstate', close);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) close(); });
     if (copy) copy.addEventListener('click', function () {
-      var done = function () { toast('تم نسخ اللينك'); if (menu) menu.setAttribute('hidden', ''); };
+      var done = function () { toast('تم نسخ اللينك'); close(); };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done).catch(function () { window.prompt('انسخ اللينك:', url); });
       else window.prompt('انسخ اللينك:', url);
     });
