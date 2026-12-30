@@ -355,11 +355,15 @@
     var v = function (c, k) { var x = num(c.dataset[k]); return x == null ? null : x; };
     var asc = function (k) { return function (a, b) { var x = v(a, k), y = v(b, k); if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return x - y; }; };
     var desc = function (k) { return function (a, b) { var x = v(a, k), y = v(b, k); if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return y - x; }; };
-    if (s === 'price-asc') return list.sort(asc('price'));
-    if (s === 'price-desc') return list.sort(desc('price'));
-    if (s === 'area-asc') return list.sort(asc('area'));
-    if (s === 'area-desc') return list.sort(desc('area'));
-    return list.sort(function (a, b) { return Number(b.dataset.id) - Number(a.dataset.id); });
+    var cmp;
+    if (s === 'price-asc') cmp = asc('price');
+    else if (s === 'price-desc') cmp = desc('price');
+    else if (s === 'area-asc') cmp = asc('area');
+    else if (s === 'area-desc') cmp = desc('area');
+    else cmp = function (a, b) { return Number(b.dataset.id) - Number(a.dataset.id); };
+    /* sold units never lead the listing: they always sink to the bottom, whatever the sort order */
+    var group = function (c) { return c.dataset.status === 'sold' ? 1 : 0; };
+    return list.sort(function (a, b) { var d = group(a) - group(b); return d !== 0 ? d : cmp(a, b); });
   }
 
   function render(resetLimit) {
