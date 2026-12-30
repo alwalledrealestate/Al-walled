@@ -8,6 +8,7 @@
 (function () {
   var DB_URL = 'https://al-waleed-site-default-rtdb.firebaseio.com';
   var PATH = '/stats';
+  var API_KEY = 'AIzaSyCY4BAlMouY7Hc2K7vi9CJuOGZhXOtF0Zk';   /* public Firebase web key: identifies the project, grants nothing */
   var OWNER_KEY = 'aw-waleed-2026';        /* opens the stats panel: ?stats=aw-waleed-2026 */
   var DEMO = !DB_URL;
 
@@ -218,6 +219,42 @@
     }, true);
   }
 
+
+  /* ---------- owner sign-in (counter v6) ----------
+     Reading the numbers needs the owner's own Firebase account. The browser keeps only the
+     refresh token on that device, so the stats link asks for the password once and then works. */
+  function tokGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function tokSet(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+  function signOutOwner() { tokSet('aw-it', null); tokSet('aw-rt', null); tokSet('aw-exp', null); }
+  function signIn(email, pass) {
+    return fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + API_KEY, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: email, password: pass, returnSecureToken: true })
+    }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); });
+  }
+  function refreshToken() {
+    var rt = tokGet('aw-rt');
+    if (!rt) return Promise.resolve('');
+    return fetch('https://securetoken.googleapis.com/v1/token?key=' + API_KEY, {
+      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(rt)
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j.id_token) {
+        tokSet('aw-it', j.id_token);
+        tokSet('aw-rt', j.refresh_token || rt);
+        tokSet('aw-exp', String(Date.now() + (parseInt(j.expires_in, 10) || 3600) * 1000));
+        return j.id_token;
+      }
+      signOutOwner();
+      return '';
+    }).catch(function () { return ''; });
+  }
+  function idToken() {
+    var t = tokGet('aw-it'), exp = parseInt(tokGet('aw-exp'), 10) || 0;
+    if (t && Date.now() < exp - 60000) return Promise.resolve(t);
+    return refreshToken();
+  }
+
   /* ---------- owner panel ---------- */
   var T = {
     t: 'إحصائيات الموقع',
@@ -238,7 +275,16 @@
     home: 'الرئيسية',
     note: 'أرقام تقريبية. بنسجل وقت الزيارة والجهاز والصفحة والدولة، وضغطات أزرار واتساب والاتصال مربوطة برقم الوحدة (بدون محتوى الرسالة) — بدون أي IP أو بيانات شخصية. زيارات أجهزتك أنت وضغطاتها لا تُحسب. الصفوف الأقدم من 90 يوم بتتشال تلقائيًا.',
     demo: 'وضع تجريبي: قاعدة البيانات لسه مش متوصلة، الأرقام دي على المتصفح ده بس.',
-    close: 'إغلاق'
+    close: 'إغلاق',
+    login: 'دخول المالك',
+    loginhint: 'الأرقام متاحة لحساب المالك بس. سجّل الدخول مرة واحدة على الجهاز ده، وبعدها اللينك هيفتح عادي.',
+    email: 'الإيميل',
+    pass: 'الباسورد',
+    loginbtn: 'دخول',
+    loginempty: 'اكتب الإيميل والباسورد',
+    loginwait: 'بيدخل…',
+    loginfail: 'الإيميل أو الباسورد غلط',
+    signout: 'خروج'
   };
 
   function esc(v) { return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -365,20 +411,59 @@
       return;
     }
     pruneOld();
+    function signInUI(msg) {
+      var b = document.getElementById('aw-stats-body');
+      if (!b) return;
+      b.innerHTML = '<div style="background:#fff;border-radius:12px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)">' +
+        '<h3 style="margin:0 0 8px;font-size:15px">' + T.login + '</h3>' +
+        '<p style="font-size:13px;opacity:.7;margin:0 0 10px">' + T.loginhint + '</p>' +
+        '<input id="aw-em" type="email" inputmode="email" autocomplete="username" placeholder="' + T.email + '" style="width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;margin-bottom:8px;font:inherit">' +
+        '<input id="aw-pw" type="password" autocomplete="current-password" placeholder="' + T.pass + '" style="width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;margin-bottom:10px;font:inherit">' +
+        '<button id="aw-go" style="width:100%;padding:11px;border:0;border-radius:8px;background:#1f5c46;color:#fff;font:inherit;font-weight:700">' + T.loginbtn + '</button>' +
+        '<p id="aw-err" style="color:#a11;font-size:13px;margin:8px 0 0">' + (msg || '') + '</p></div>';
+      var go = document.getElementById('aw-go');
+      var err = document.getElementById('aw-err');
+      function attempt() {
+        var em = (document.getElementById('aw-em') || {}).value || '';
+        var pw = (document.getElementById('aw-pw') || {}).value || '';
+        if (!em || !pw) { err.textContent = T.loginempty; return; }
+        go.disabled = true; err.textContent = T.loginwait;
+        signIn(em, pw).then(function (r) {
+          go.disabled = false;
+          if (!r.ok || !r.j.idToken) {
+            err.textContent = T.loginfail;
+            return;
+          }
+          tokSet('aw-it', r.j.idToken);
+          tokSet('aw-rt', r.j.refreshToken);
+          tokSet('aw-exp', String(Date.now() + (parseInt(r.j.expiresIn, 10) || 3600) * 1000));
+          document.getElementById('aw-stats-body').innerHTML = '…';
+          pull();
+        }).catch(function () { go.disabled = false; err.textContent = T.loginfail; });
+      }
+      go.addEventListener('click', attempt);
+      var pwEl = document.getElementById('aw-pw');
+      if (pwEl) pwEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') attempt(); });
+    }
+
     /* live: poll the REST API once and then every 30s (no SDK needed) */
     function pull() {
-      Promise.all([
-        fetch(DB_URL + PATH + '/total.json').then(function (r) { return r.json(); }).catch(function () { return null; }),
-        fetch(DB_URL + PATH + '/daily.json').then(function (r) { return r.json(); }).catch(function () { return null; }),
-        fetch(DB_URL + PATH + '/last.json').then(function (r) { return r.json(); }).catch(function () { return null; }),
-        fetch(DB_URL + PATH + '/breakdown.json').then(function (r) { return r.json(); }).catch(function () { return null; }),
-        fetch(DB_URL + PATH + '/online.json').then(function (r) { return r.json(); }).catch(function () { return null; }),
-        fetch(DB_URL + PATH + '/visits.json').then(function (r) { return r.json(); }).catch(function () { return null; }),
-        fetch(DB_URL + PATH + '/clicks.json').then(function (r) { return r.json(); }).catch(function () { return null; })
+      idToken().then(function (tk) {
+        if (!tk) { signInUI(); return; }
+        var A = '?auth=' + encodeURIComponent(tk);
+        Promise.all([
+        fetch(DB_URL + PATH + '/total.json' + A).then(function (r) { return r.json(); }).catch(function () { return null; }),
+        fetch(DB_URL + PATH + '/daily.json' + A).then(function (r) { return r.json(); }).catch(function () { return null; }),
+        fetch(DB_URL + PATH + '/last.json' + A).then(function (r) { return r.json(); }).catch(function () { return null; }),
+        fetch(DB_URL + PATH + '/breakdown.json' + A).then(function (r) { return r.json(); }).catch(function () { return null; }),
+        fetch(DB_URL + PATH + '/online.json' + A).then(function (r) { return r.json(); }).catch(function () { return null; }),
+        fetch(DB_URL + PATH + '/visits.json' + A).then(function (r) { return r.json(); }).catch(function () { return null; }),
+        fetch(DB_URL + PATH + '/clicks.json' + A).then(function (r) { return r.json(); }).catch(function () { return null; })
       ]).then(function (v) {
         var online = 0, now = Date.now(), o = v[4] || {};
         for (var k in o) { if (typeof o[k] === 'number' && o[k] > now - 300000) online++; else if (o[k] === true) online++; }
         draw({ total: v[0], daily: v[1] || {}, last: v[2], breakdown: v[3] || {}, online: online, visits: v[5] || {}, clicks: v[6] || {} });
+        });
       });
     }
     pull();
