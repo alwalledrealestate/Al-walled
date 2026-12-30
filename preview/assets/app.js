@@ -6,6 +6,33 @@
   var num = function (v) { return v === '' || v == null ? null : Number(v); };
   var fmt = function (n) { return n == null ? '' : Number(n).toLocaleString('en-US'); };
 
+  /* ---------- background scroll lock, shared by every overlay ----------
+     Locks the page behind a drawer / sheet / modal / stats panel so it cannot
+     scroll (including iOS rubber-band), and restores the exact scroll position
+     when the last overlay closes. */
+  var awLock = (function () {
+    var n = 0, y = 0, b = document.body;
+    function lock() {
+      if (n++ > 0) return;
+      y = window.pageYOffset || document.documentElement.scrollTop || 0;
+      b.style.position = 'fixed';
+      b.style.top = (-y) + 'px';
+      b.style.left = '0';
+      b.style.right = '0';
+      b.style.width = '100%';
+      b.style.overflow = 'hidden';
+    }
+    function unlock() {
+      if (n === 0) return;
+      if (--n > 0) return;
+      b.style.position = ''; b.style.top = ''; b.style.left = '';
+      b.style.right = ''; b.style.width = ''; b.style.overflow = '';
+      window.scrollTo(0, y);
+    }
+    return { lock: lock, unlock: unlock, open: function () { return n; } };
+  })();
+  window.awLock = awLock;
+
   /* ---------- mobile nav ---------- */
   var navToggle = $('#navToggle'), nav = $('#nav');
   if (navToggle && nav) {
@@ -13,10 +40,12 @@
       if (!nav.classList.contains('open')) return;
       nav.classList.remove('open');
       navToggle.setAttribute('aria-expanded', 'false');
+      awLock.unlock();
     };
     navToggle.addEventListener('click', function () {
       var open = nav.classList.toggle('open');
       navToggle.setAttribute('aria-expanded', String(open));
+      if (open) awLock.lock(); else awLock.unlock();
     });
     nav.addEventListener('click', function (e) {
       if (e.target.tagName === 'A') closeNav();
@@ -620,9 +649,13 @@
         + '</table>';
       body.innerHTML = html;
       modal.hidden = false;
-      document.body.style.overflow = 'hidden';
+      awLock.lock();
     }
-    function close() { modal.hidden = true; document.body.style.overflow = ''; }
+    function close() {
+      if (modal.hidden) return;
+      modal.hidden = true;
+      awLock.unlock();
+    }
     document.getElementById('cmpOpen').addEventListener('click', open);
     document.getElementById('cmpClear').addEventListener('click', function () { picked = []; sync(); });
     $$('[data-cmp-close]').forEach(function (b) { b.addEventListener('click', close); });
@@ -634,8 +667,8 @@
   if (el.more) el.more.addEventListener('click', function () { limit += LIMIT; render(false); });
 
   var sheet = $('#filterSheet');
-  function openSheet() { if (sheet) { sheet.classList.add('open'); document.body.style.overflow = 'hidden'; } }
-  function closeSheet() { if (sheet) { sheet.classList.remove('open'); document.body.style.overflow = ''; } }
+  function openSheet() { if (sheet) { sheet.classList.add('open'); awLock.lock(); } }
+  function closeSheet() { if (!sheet || !sheet.classList.contains('open')) return; sheet.classList.remove('open'); awLock.unlock(); }
   var fb = $('#filterBtn'); if (fb) fb.addEventListener('click', openSheet);
   $$('[data-close-sheet]').forEach(function (b) { b.addEventListener('click', closeSheet); });
   var apply = $('#applyFilters');

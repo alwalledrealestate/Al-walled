@@ -127,6 +127,9 @@
       '<a href="' + location.pathname + '" style="display:inline-block;margin-top:12px;padding:10px 18px;border-radius:10px;background:#1f5c46;color:#fff;text-decoration:none">' + T.close + '</a>' +
       '</div>';
     document.body.appendChild(el);
+    if (window.awLock) window.awLock.lock(); else document.body.style.overflow = 'hidden';
+    var closeA = el.querySelector('a[href]');
+    if (closeA) closeA.addEventListener('click', function () { if (window.awLock) window.awLock.unlock(); });
 
     function draw(d) {
       var loc = 'ar-QA-u-nu-latn';
