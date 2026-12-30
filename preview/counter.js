@@ -231,9 +231,10 @@
     app: 'تطبيق مثبّت', browser: 'متصفح',
     recent: 'أحدث الزيارات',
     countries: 'الدول',
-    clicks: 'ضغطات واتساب',
-    clickstotal: 'إجمالي الضغطات (ضغطة واحدة لكل وحدة كل نصف ساعة)',
-    conv: 'نسبة الضغط للزيارات',
+    clicks: 'ضغطات واتساب والاتصال',
+    clickstotal: 'إجمالي الضغطات (ضغطة واحدة لكل وحدة ونوع كل نصف ساعة)',
+    conv: 'نسبة التحويل (زوار ضغطوا ÷ زوار)',
+    kwa: 'واتساب', kcall: 'اتصال',
     home: 'الرئيسية',
     note: 'أرقام تقريبية. بنسجل وقت الزيارة والجهاز والصفحة والدولة، وضغطات أزرار واتساب والاتصال مربوطة برقم الوحدة (بدون محتوى الرسالة) — بدون أي IP أو بيانات شخصية. زيارات أجهزتك أنت وضغطاتها لا تُحسب. الصفوف الأقدم من 90 يوم بتتشال تلقائيًا.',
     demo: 'وضع تجريبي: قاعدة البيانات لسه مش متوصلة، الأرقام دي على المتصفح ده بس.',
@@ -329,7 +330,13 @@
           .map(function (k) { return { k: k, n: ((cl[k] || {}).total || 0) }; })
           .filter(function (o) { return o.n > 0; })
           .sort(function (x, y) { return y.n - x.n; }).slice(0, 10);
-        h += cu.map(function (o) { return card(esc(T[o.k] || o.k), esc(o.n)); }).join('');
+        h += cu.map(function (o) {
+          var kk = ((cl[o.k] || {}).k) || {};
+          var bits = [];
+          if (kk.main) bits.push(T.kwa + ' ' + kk.main);
+          if (kk.call) bits.push(T.kcall + ' ' + kk.call);
+          return card(esc(T[o.k] || o.k) + (bits.length ? ' <span style="opacity:.6;font-size:12px">(' + bits.join(' · ') + ')</span>' : ''), esc(o.n));
+        }).join('');
       }
       document.getElementById('aw-stats-body').innerHTML = h;
     }
