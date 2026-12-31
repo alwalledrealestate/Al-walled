@@ -632,6 +632,6 @@ dd .btn-xs{margin:2px 0}
 
 /* mobile touch + legibility (Ali, 2026-12-31): 44px minimum target, no text below 12px */
 @media (max-width:600px){
-  .btn,.card-actions .btn,.card-actions .btn-details,.chip-btn,.q-chip{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+  .btn,.btn-sm,.card-actions .btn,.card-actions .btn-details,.chip-btn,.q-chip{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
   .chip,.dlv-badge,.badge,.badge.quiet,.pb-lab,.inst-note,.cmp-sub,.brand-sub{font-size:12px}
 }
