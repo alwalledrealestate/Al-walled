@@ -8,7 +8,8 @@
 (function () {
   var DB_URL = 'https://al-waleed-site-default-rtdb.firebaseio.com';
   var PATH = '/stats';
-  var API_KEY = 'AIzaSyCY4BAlMouY7Hc2K7vi9CJuOGZhXOtF0Zk';   /* public Firebase web key: identifies the project, grants nothing */
+  var API_KEY = 'AIzaSyCY4BAlMouY7Hc2K7vi9CJuOGZhXOtF0Zk';
+  var OWNER_EMAIL = 'stats@alwaleed.site';   /* public Firebase web key: identifies the project, grants nothing */
   var OWNER_KEY = 'aw-waleed-2026';        /* opens the stats panel: ?stats=aw-waleed-2026 */
   var DEMO = !DB_URL;
 
@@ -283,7 +284,9 @@
     loginbtn: 'دخول',
     loginempty: 'اكتب الإيميل والباسورد',
     loginwait: 'بيدخل…',
-    loginfail: 'الإيميل أو الباسورد غلط',
+    loginfail: 'الإيميل أو الباسورد غلط. اتأكد إنك لصقت الباسورد كامل ومن غير مسافة زيادة.',
+    loginmany: 'محاولات كتير في وقت قصير. استنى دقيقة وجرب تاني.',
+    loginnet: 'مش قادر أوصل للسيرفر. اتأكد من النت وجرب تاني.',
     signout: 'خروج'
   };
 
@@ -417,21 +420,23 @@
       b.innerHTML = '<div style="background:#fff;border-radius:12px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)">' +
         '<h3 style="margin:0 0 8px;font-size:15px">' + T.login + '</h3>' +
         '<p style="font-size:13px;opacity:.7;margin:0 0 10px">' + T.loginhint + '</p>' +
-        '<input id="aw-em" type="email" inputmode="email" autocomplete="username" placeholder="' + T.email + '" style="width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;margin-bottom:8px;font:inherit">' +
+        '<input id="aw-em" type="email" inputmode="email" autocomplete="username" value="' + OWNER_EMAIL + '" placeholder="' + T.email + '" style="width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;margin-bottom:8px;font:inherit">' +
         '<input id="aw-pw" type="password" autocomplete="current-password" placeholder="' + T.pass + '" style="width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;margin-bottom:10px;font:inherit">' +
         '<button id="aw-go" style="width:100%;padding:11px;border:0;border-radius:8px;background:#1f5c46;color:#fff;font:inherit;font-weight:700">' + T.loginbtn + '</button>' +
         '<p id="aw-err" style="color:#a11;font-size:13px;margin:8px 0 0">' + (msg || '') + '</p></div>';
       var go = document.getElementById('aw-go');
       var err = document.getElementById('aw-err');
       function attempt() {
-        var em = (document.getElementById('aw-em') || {}).value || '';
-        var pw = (document.getElementById('aw-pw') || {}).value || '';
+        var em = ((document.getElementById('aw-em') || {}).value || '').trim();
+        var pw = ((document.getElementById('aw-pw') || {}).value || '').trim();
         if (!em || !pw) { err.textContent = T.loginempty; return; }
         go.disabled = true; err.textContent = T.loginwait;
         signIn(em, pw).then(function (r) {
           go.disabled = false;
           if (!r.ok || !r.j.idToken) {
-            err.textContent = T.loginfail;
+            var code = ((r.j || {}).error || {}).message || '';
+            err.textContent = /TOO_MANY_ATTEMPTS/.test(code) ? T.loginmany
+              : (/INVALID_LOGIN|EMAIL_NOT_FOUND|INVALID_PASSWORD|MISSING_PASSWORD/.test(code) ? T.loginfail : T.loginnet);
             return;
           }
           tokSet('aw-it', r.j.idToken);
@@ -439,7 +444,7 @@
           tokSet('aw-exp', String(Date.now() + (parseInt(r.j.expiresIn, 10) || 3600) * 1000));
           document.getElementById('aw-stats-body').innerHTML = '…';
           pull();
-        }).catch(function () { go.disabled = false; err.textContent = T.loginfail; });
+        }).catch(function () { go.disabled = false; err.textContent = T.loginnet; });
       }
       go.addEventListener('click', attempt);
       var pwEl = document.getElementById('aw-pw');
