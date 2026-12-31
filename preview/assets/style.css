@@ -33,13 +33,13 @@ p{margin:0 0 10px}
 
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip-btn{flex:0 0 auto;min-height:40px;border:1px solid var(--line);background:var(--surface);color:var(--ink2);
+.chip-btn{flex:0 0 auto;min-height:44px;border:1px solid var(--line);background:var(--surface);color:var(--ink2);
   border-radius:999px;padding:8px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
 .chip-btn b{font-weight:800;color:var(--brand);margin-inline-start:4px}
 .chip-btn.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .chip-btn.on b{color:#fff}
 
-.dlv-badge{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;color:var(--green);
+.dlv-badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:800;color:var(--green);
   border:1px solid var(--green);border-radius:999px;padding:2px 9px;background:rgba(15,122,65,.06);white-space:nowrap}
 .card-inst{font-size:12.5px;font-weight:700;color:var(--ink2);margin:-2px 0 6px;padding-inline-start:2px}
 
@@ -56,7 +56,7 @@ p{margin:0 0 10px}
   box-shadow:0 1px 3px rgba(32,53,84,.25)}
 .brand-txt{display:flex;flex-direction:column;line-height:1.15}
 .brand-name{font-weight:800;font-size:15.5px;color:var(--brand-dk)}
-.brand-sub{font-size:11px;color:var(--ink3);font-weight:600}
+.brand-sub{font-size:12px;color:var(--ink3);font-weight:600}
 .hdr-actions{display:flex;align-items:center;gap:8px}
 .icon-btn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);
   display:grid;place-items:center;cursor:pointer;color:var(--ink)}
@@ -136,11 +136,11 @@ p{margin:0 0 10px}
 .card-media img{width:100%;height:100%;object-fit:cover;scroll-snap-align:start;flex:0 0 100%}
 .card-media.placeholder{display:grid;place-items:center;aspect-ratio:16/11;color:var(--ink3);
   background:repeating-linear-gradient(45deg,#f6f1eb,#f6f1eb 10px,#f1ebe4 10px,#f1ebe4 20px);font-size:13px;text-align:center;padding:16px}
-.badge{position:absolute;top:10px;inset-inline-start:10px;z-index:3;font-size:11.5px;font-weight:800;
+.badge{position:absolute;top:10px;inset-inline-start:10px;z-index:3;font-size:12px;font-weight:800;
   padding:4px 10px;border-radius:999px;background:#e6f6ec;color:#0d6f3b;backdrop-filter:blur(2px)}
 .badge.sold{background:#fbe3e1;color:var(--brand-dk)}
 .media-count{position:absolute;bottom:10px;inset-inline-end:10px;z-index:3;background:rgba(24,15,12,.72);
-  color:#fff;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px}
+  color:#fff;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px}
 .dots{position:absolute;bottom:10px;inset-inline-start:10px;z-index:3;display:flex;gap:5px}
 .dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.55)}
 .dots i.on{background:#fff;width:16px;border-radius:3px}
@@ -297,7 +297,7 @@ table.compare a{color:var(--brand-dk);font-weight:800;text-decoration:none}
 .pb-sub{font-size:13px;color:var(--ink2)}
 .pb-inst{flex:1 1 220px;background:#f3f6fa;border:1px solid #d7e0ec;border-radius:12px;padding:9px 12px;
   font-size:13.5px;font-weight:700;display:flex;flex-direction:column;gap:1px;color:var(--ink)}
-.pb-lab{font-size:11.5px;color:var(--gold);font-weight:800}
+.pb-lab{font-size:12px;color:var(--gold);font-weight:800}
 .pb-cta{display:flex;gap:8px;width:100%}
 .pb-cta .btn{flex:1}
 @media(min-width:760px){ .pb-cta{width:auto;margin-inline-start:auto} .pb-cta .btn{flex:0 0 auto} }
@@ -411,7 +411,7 @@ body.unit-page .float-wa{display:none}
 .inst-row{display:flex;justify-content:space-between;gap:10px}
 .inst-row span{color:var(--ink2)}
 .inst-row b{font-weight:800;color:var(--ink)}
-.inst-note{font-size:11.5px;color:var(--gold);font-weight:700;margin-top:3px}
+.inst-note{font-size:12px;color:var(--gold);font-weight:700;margin-top:3px}
 
 /* video gallery (YouTube) */
 .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
@@ -472,7 +472,7 @@ body.unit-page .float-wa{display:none}
 .cmp-table{width:100%;border-collapse:collapse;font-size:13px}
 .cmp-table th,.cmp-table td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:start;vertical-align:top}
 .cmp-table th{color:var(--ink2);font-weight:700;white-space:nowrap;width:78px}
-.cmp-sub{font-size:11.5px;color:var(--ink3);line-height:1.4;display:inline-block;margin-top:2px}
+.cmp-sub{font-size:12px;color:var(--ink3);line-height:1.4;display:inline-block;margin-top:2px}
 @media(min-width:700px){.cmp-panel{border-radius:16px;margin-bottom:6vh}}
 
 /* keep the floating WhatsApp button clear of the compare bar */
@@ -525,7 +525,7 @@ dd .btn-xs{margin:2px 0}
 .pb-cta .btn{flex:1 1 auto;min-width:0}
 @media(max-width:520px){.pb-cta .btn{flex:1 1 46%}}
 /* calm marker for unconfirmed availability (2026-12-28) */
-.badge.quiet{background:rgba(255,255,255,.9);color:var(--ink3);border:1px solid var(--line);font-weight:700;font-size:11px}
+.badge.quiet{background:rgba(255,255,255,.9);color:var(--ink3);border:1px solid var(--line);font-weight:700;font-size:12px}
 .tag-solid.quiet{background:var(--surface2);color:var(--ink3);border:1px solid var(--line)}
 .contact-note{margin:12px 0 0;font-size:13.5px;color:var(--ink3)}
 .contact-note a{color:var(--ink3);font-weight:800;text-decoration:none}
@@ -629,3 +629,9 @@ dd .btn-xs{margin:2px 0}
 .trust-body b{display:block;font-size:15px}
 .trust-body p{margin:2px 0 0;font-size:12.5px;color:#4a4a4a;line-height:1.6}
 .trust-links a{color:var(--brand-dk);font-weight:700}
+
+/* mobile touch + legibility (Ali, 2026-12-31): 44px minimum target, no text below 12px */
+@media (max-width:600px){
+  .btn,.card-actions .btn,.card-actions .btn-details,.chip-btn,.q-chip{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+  .chip,.dlv-badge,.badge,.badge.quiet,.pb-lab,.inst-note,.cmp-sub,.brand-sub{font-size:12px}
+}
