@@ -258,6 +258,8 @@
   var T = {
     t: 'إحصائيات الموقع',
     total: 'إجمالي الزيارات (مرة لكل جلسة)',
+    uv: 'زوار فريدين (نفس المتصفح = زائر واحد)',
+    uvtoday: 'زوار فريدين اليوم',
     live: 'متصل الآن',
     lastv: 'آخر زيارة',
     perday: 'الزيارات لكل يوم (بتوقيت قطر)',
@@ -272,7 +274,7 @@
     conv: 'نسبة التحويل (زوار ضغطوا ÷ زوار)',
     kwa: 'واتساب', kcall: 'اتصال',
     home: 'الرئيسية',
-    note: 'أرقام تقريبية. بنسجل وقت الزيارة والجهاز والصفحة والدولة، وضغطات أزرار واتساب والاتصال مربوطة برقم الوحدة (بدون محتوى الرسالة) — بدون أي IP أو بيانات شخصية. زيارات أجهزتك أنت وضغطاتها لا تُحسب. الصفوف الأقدم من 90 يوم بتتشال تلقائيًا.',
+    note: 'أرقام تقريبية. بنسجل وقت الزيارة والجهاز والصفحة والدولة، وضغطات أزرار واتساب والاتصال مربوطة برقم الوحدة (بدون محتوى الرسالة) — بدون أي IP أو بيانات شخصية. زيارات أجهزتك أنت وضغطاتها لا تُحسب. الزائر الفريد بيتحدد بمعرّف عشوائي في المتصفح: نفس المتصفح = زائر واحد مهما زار، ومتصفح تاني أو ذاكرة متمسحة = زائر جديد. الصفوف الأقدم من 90 يوم بتتشال تلقائيًا.',
     demo: 'وضع تجريبي: قاعدة البيانات لسه مش متوصلة، الأرقام دي على المتصفح ده بس.',
     close: 'إغلاق',
     login: 'دخول المالك',
@@ -323,7 +325,20 @@
 
     function draw(d) {
       var loc = 'ar-QA-u-nu-latn';
+      var vs = d.visits || {};
+      var qd = new Date(Date.now() + 10800000);
+      var dayStart = Date.UTC(qd.getUTCFullYear(), qd.getUTCMonth(), qd.getUTCDate()) - 10800000;
+      var uvAll = {}, uvToday = {};
+      Object.keys(vs).forEach(function (k) {
+        if (k.indexOf('__') === 0) return;
+        var r = vs[k] || {};
+        if (!r.v) return;
+        uvAll[r.v] = 1;
+        if (typeof r.t === 'number' && r.t >= dayStart) uvToday[r.v] = 1;
+      });
       var h = card(T.total, esc(d.total == null ? 0 : d.total));
+      h += card(T.uv, esc(Object.keys(uvAll).length));
+      h += card(T.uvtoday, esc(Object.keys(uvToday).length));
       h += card(T.live, esc(d.online == null ? 0 : d.online));
       h += card(T.lastv, d.last ? new Date(d.last).toLocaleString(loc, { timeZone: 'Asia/Qatar', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }) : '-');
       var dk = Object.keys(d.daily || {}).sort().reverse().slice(0, 14);
@@ -340,7 +355,6 @@
         h += '<h3 style="margin:16px 0 8px;font-size:15px">' + g[1] + '</h3>';
         h += ks.sort(function (x, y) { return o[y] - o[x]; }).map(function (k) { return card(esc(T[k] || k), esc(o[k])); }).join('');
       });
-      var vs = d.visits || {};
       var vk = Object.keys(vs).sort().reverse();
       if (vk.length) {
         var cc = {};
