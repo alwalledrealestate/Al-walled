@@ -67,17 +67,15 @@
   function put(path, val) {
     return fetch(DB_URL + path + '.json', { method: 'PUT', body: JSON.stringify(val) });
   }
-  function bump(path, tries) {
-    return fetch(DB_URL + path + '.json', { headers: { 'X-Firebase-ETag': 'true' } }).then(function (r) {
-      var et = r.headers.get('ETag');
-      return r.json().then(function (v) {
-        return fetch(DB_URL + path + '.json', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json', 'If-Match': et || '"-"' },
-          body: JSON.stringify((typeof v === 'number' ? v : 0) + 1)
-        }).then(function (r2) { if (r2.status === 412 && (tries || 0) < 2) return bump(path, (tries || 0) + 1); });
-      });
-    });
+  /* counter v8: server-side increment instead of read-then-write.
+     The read lock (rules v3) denies anonymous reads, so the old ETag read
+     failed and the counters never moved. An increment needs no read. */
+  function bump(path) {
+    return fetch(DB_URL + path + '.json', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{".sv":{"increment":1}}'
+    }).catch(function () {});
   }
 
   function countDemo() {
